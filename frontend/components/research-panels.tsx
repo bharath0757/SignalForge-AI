@@ -13,7 +13,9 @@ import type { Evidence, Research } from "@/lib/contracts";
 import { dateLabel, number, percent } from "@/lib/utils";
 const PriceChart = dynamic(() => import("./price-chart"), {
   ssr: false,
-  loading: () => <div className="chart skeleton" aria-label="Loading chart" />,
+  loading: () => (
+    <div className="chart skeleton" role="progressbar" aria-label="Loading chart" />
+  ),
 });
 
 export function Overview({

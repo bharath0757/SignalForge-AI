@@ -38,6 +38,7 @@ These are demonstrations on seeded fabricated data. They do not establish real-w
 
 ## Failures found and resolved
 
+- The first GitHub Actions run caught an invalid ARIA label on the lazy chart placeholder, a transient state missed by the local run. The placeholder now exposes a named indeterminate progress bar; the accessibility assertion remains enabled.
 - Initial full coverage execution inside the restricted Windows process environment encountered a native SCS-library handle exception. The same full suite passed with narrowly approved native execution; individual groups also passed. No machine security setting was changed.
 - Browser verification found a localhost/127.0.0.1 origin comparison mismatch. Host comparison was corrected while cross-origin rejection was retained and tested.
 - The error-screen browser assertion initially matched Next.js's route announcer as well as the application alert; the test now selects the application alert precisely.
