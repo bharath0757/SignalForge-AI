@@ -71,7 +71,7 @@ class GeminiGateway:
                                 "No tools, browsing, trading, recommendations or external facts."
                             ),
                             response_mime_type="application/json",
-                            response_schema=schema,
+                            response_json_schema=schema.model_json_schema(),
                             temperature=0,
                             max_output_tokens=1200,
                         ),

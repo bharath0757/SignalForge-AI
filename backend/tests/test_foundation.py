@@ -20,10 +20,18 @@ def test_offline_and_budget():
 
 
 def test_provider_cache_and_schema():
+    captured = []
     response = SimpleNamespace(text='{"quotes":["Revenue rose."]}', usage_metadata=None)
-    client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **kw: response))
+
+    def generate_content(**kw):
+        captured.append(kw["config"])
+        return response
+
+    client = SimpleNamespace(models=SimpleNamespace(generate_content=generate_content))
     gateway = GeminiGateway(Settings(_env_file=None, gemini_max_calls=1), client)
     assert gateway.generate("research", "data", Extraction).quotes == ["Revenue rose."]
+    assert captured[0].response_json_schema == Extraction.model_json_schema()
+    assert captured[0].response_schema is None
     assert gateway.generate("research", "data", Extraction).quotes == ["Revenue rose."]
     assert gateway.generate("research", "new", Extraction) is None
     assert gateway.cache_hits == 1
