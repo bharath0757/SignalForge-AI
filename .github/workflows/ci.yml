@@ -1,0 +1,21 @@
+name: Verify SignalForge
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.12"
+      - run: uv sync --frozen --python 3.12
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy backend/app
+      - run: uv run pytest --cov --cov-report=term-missing
+      - run: uv run bandit -r backend/app -q
+      - run: uv export --frozen --no-dev --no-hashes > /tmp/requirements.txt && uv run pip-audit -r /tmp/requirements.txt

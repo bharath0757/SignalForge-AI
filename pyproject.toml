@@ -1,0 +1,39 @@
+[project]
+name = "signalforge-ai"
+version = "1.0.0"
+description = "Evidence-first Indian equity research and paper portfolio laboratory"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.121,<1", "uvicorn>=0.38,<1", "pydantic-settings>=2.12,<3",
+  "httpx>=0.28,<1", "duckdb>=1.4,<2", "numpy>=2.2,<3",
+  "scikit-learn>=1.7,<2", "cvxpy>=1.7,<2", "rank-bm25>=0.2.2,<0.3",
+  "google-genai>=1.50,<2", "yfinance>=0.2.66,<2", "feedparser>=6.0.12,<7",
+  "beautifulsoup4>=4.14,<5"
+]
+[dependency-groups]
+dev = ["pytest>=8.4,<10", "pytest-cov>=7,<8", "ruff>=0.14,<1", "mypy>=1.18,<2", "bandit>=1.8,<2", "pip-audit>=2.9,<3"]
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
+addopts = "--strict-markers"
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["E501"]
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/*" = ["S101", "S105", "S106", "S311"]
+"backend/app/market_data.py" = ["S311"]
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "backend"
+check_untyped_defs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+[tool.coverage.run]
+source = ["backend/app"]
+branch = true
+[tool.coverage.report]
+show_missing = true
