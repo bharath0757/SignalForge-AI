@@ -1,0 +1,163 @@
+{
+  "data_mode": "synthetic",
+  "forecast_evaluation": {
+    "samples": 8,
+    "brier": 0.23241205486155952,
+    "baseline_brier": 0.25,
+    "reliability": [
+      {
+        "range": "0.0\u20130.4",
+        "count": 2,
+        "mean_probability": 0.3501772981948021,
+        "observed_frequency": 0.0
+      },
+      {
+        "range": "0.4\u20130.5",
+        "count": 3,
+        "mean_probability": 0.4470832211293391,
+        "observed_frequency": 0.3333333333333333
+      },
+      {
+        "range": "0.5\u20130.6",
+        "count": 1,
+        "mean_probability": 0.594291971853115,
+        "observed_frequency": 0.0
+      },
+      {
+        "range": "0.6\u20131.0",
+        "count": 2,
+        "mean_probability": 0.6311426894946817,
+        "observed_frequency": 0.5
+      }
+    ],
+    "records": [
+      {
+        "date": "2026-03-10",
+        "probability": 0.65,
+        "outcome": 0,
+        "training_label_cutoff": "2026-03-10"
+      },
+      {
+        "date": "2026-04-07",
+        "probability": 0.4341492093176782,
+        "outcome": 0,
+        "training_label_cutoff": "2026-04-07"
+      },
+      {
+        "date": "2026-05-05",
+        "probability": 0.35,
+        "outcome": 0,
+        "training_label_cutoff": "2026-05-05"
+      },
+      {
+        "date": "2026-06-02",
+        "probability": 0.45116545075653786,
+        "outcome": 0,
+        "training_label_cutoff": "2026-06-02"
+      },
+      {
+        "date": "2026-06-30",
+        "probability": 0.45593500331380116,
+        "outcome": 1,
+        "training_label_cutoff": "2026-06-30"
+      },
+      {
+        "date": "2026-07-28",
+        "probability": 0.6122853789893634,
+        "outcome": 1,
+        "training_label_cutoff": "2026-07-28"
+      },
+      {
+        "date": "2026-08-25",
+        "probability": 0.594291971853115,
+        "outcome": 0,
+        "training_label_cutoff": "2026-08-25"
+      },
+      {
+        "date": "2026-09-22",
+        "probability": 0.3503545963896042,
+        "outcome": 0,
+        "training_label_cutoff": "2026-09-22"
+      }
+    ],
+    "note": "Non-overlapping 20-session evaluation windows; current document evidence excluded. Small sample, not investment performance."
+  },
+  "portfolio_backtest": {
+    "periods": [
+      {
+        "date": "2026-03-10",
+        "net_return": 0.004105893804182142,
+        "turnover": 0.19199999,
+        "cash": 0.80800001
+      },
+      {
+        "date": "2026-04-07",
+        "net_return": -0.011084162197502887,
+        "turnover": 0.32349515125858713,
+        "cash": 0.87200005
+      },
+      {
+        "date": "2026-05-05",
+        "net_return": 0.0014222037704279906,
+        "turnover": 0.24967724748635134,
+        "cash": 0.8688761
+      },
+      {
+        "date": "2026-06-02",
+        "net_return": 0.0031418562484588973,
+        "turnover": 0.12621449088764639,
+        "cash": 0.87200002
+      },
+      {
+        "date": "2026-06-30",
+        "net_return": 0.0031427633369209675,
+        "turnover": 0.19485691711664954,
+        "cash": 0.936
+      },
+      {
+        "date": "2026-07-28",
+        "net_return": 0.007902629821851198,
+        "turnover": 0.10634279705730786,
+        "cash": 0.91121616
+      },
+      {
+        "date": "2026-08-25",
+        "net_return": 0.00044161290853311297,
+        "turnover": 0.14251404231757123,
+        "cash": 0.82551985
+      },
+      {
+        "date": "2026-09-22",
+        "net_return": 0.011487946014525732,
+        "turnover": 0.15226413578278586,
+        "cash": 0.79493111
+      }
+    ],
+    "total_return": 0.02059209226809422,
+    "benchmark_total_return": 0.23903572320885091,
+    "max_rebalance_drawdown": -0.011084162197502856,
+    "annualized_sharpe": 1.3860293804300028,
+    "cost_bps": 10,
+    "data_mode": "synthetic",
+    "note": "20-session rebalancing; drawdown sampled at rebalance boundaries, zero cash yield, no slippage or taxes. Synthetic results do not show real investment skill."
+  },
+  "shock_checks": {
+    "rate_hike": {
+      "gate": "trusted",
+      "changed_symbols": [
+        "DEMO01"
+      ]
+    },
+    "fake_fraud": {
+      "gate": "unverified",
+      "changed_symbols": []
+    },
+    "poisoned_document": {
+      "gate": "quarantined",
+      "changed_symbols": []
+    }
+  },
+  "verified_spans": 4,
+  "rejected_claims": 0,
+  "provider_calls": 0
+}

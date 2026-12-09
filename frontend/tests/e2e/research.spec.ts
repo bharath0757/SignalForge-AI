@@ -28,6 +28,9 @@ test("research, citations, context, shocks, exports and accessibility", async ({
   await expect(page.locator("dialog mark")).not.toBeEmpty();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Inspect original passage" }).first(),
+  ).toBeFocused();
   await page.getByLabel("Horizon", { exact: true }).selectOption("3");
   await page.getByLabel("Explanation", { exact: true }).selectOption("hi");
   await page.getByRole("button", { name: "Apply context" }).click();
@@ -75,6 +78,24 @@ test("research, citations, context, shocks, exports and accessibility", async ({
   await page.keyboard.press("Control+Home");
   await page.keyboard.press("Tab");
   expect(errors).toEqual([]);
+});
+test("public proxy blocks live spending and cross-origin requests", async ({
+  request,
+}) => {
+  expect(
+    (await request.post("/api/research", { data: { live_ai: true } })).status(),
+  ).toBe(403);
+  expect(
+    (
+      await request.post("/api/research", {
+        headers: { Origin: "https://untrusted.example" },
+        data: {},
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (await request.post("/api/research", { data: "x".repeat(25000) })).status(),
+  ).toBe(413);
 });
 test("backend failure is actionable", async ({ page }) => {
   await page.route("**/api/research", (route) =>

@@ -4,6 +4,7 @@ import hashlib
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import feedparser
 import httpx
@@ -41,12 +42,23 @@ def fetch_source(source: str, symbols: list[str], client: Any = None) -> list[Do
         import json
 
         rows = json.loads(body)
+        if not isinstance(rows, list):
+            raise ValueError("Announcement source returned an unexpected schema")
         for row in rows[:100]:
+            if not isinstance(row, dict):
+                continue
             symbol = row.get("symbol", "") + ".NS"
             if symbol not in symbols:
                 continue
             text = str(row.get("desc", ""))[:12000]
             if not text:
+                continue
+            try:
+                published = datetime.strptime(
+                    str(row.get("an_dt", "")), "%d-%b-%Y %H:%M:%S"
+                ).replace(tzinfo=ZoneInfo("Asia/Kolkata"))
+            except ValueError:
+                # Retrieval time is never substituted for the actual publication time.
                 continue
             # Announcement metadata, not the filing body; never claim full-document analysis.
             documents.append(
@@ -56,7 +68,7 @@ def fetch_source(source: str, symbols: list[str], client: Any = None) -> list[Do
                     text=text,
                     url=HttpUrl(url),
                     publisher=publisher,
-                    published_at=datetime.now(UTC),
+                    published_at=published,
                     symbols=[symbol],
                     kind="filing",
                     authenticated_origin=True,

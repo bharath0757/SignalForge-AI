@@ -1,0 +1,11 @@
+symbol,as_of,horizon_sessions,probability,data_mode
+DEMO01,2026-11-16,20,0.542462,synthetic
+DEMO02,2026-11-16,20,0.35,synthetic
+DEMO03,2026-11-16,20,0.388044,synthetic
+DEMO04,2026-11-16,20,0.450433,synthetic
+DEMO05,2026-11-16,20,0.646177,synthetic
+DEMO06,2026-11-16,20,0.581848,synthetic
+DEMO07,2026-11-16,20,0.443025,synthetic
+DEMO08,2026-11-16,20,0.568343,synthetic
+DEMO09,2026-11-16,20,0.494812,synthetic
+DEMO10,2026-11-16,20,0.632386,synthetic

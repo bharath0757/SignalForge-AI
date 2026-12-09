@@ -16,6 +16,41 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy backend/app
-      - run: uv run pytest --cov --cov-report=term-missing
+      - run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=95
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
       - run: uv run bandit -r backend/app -q
       - run: uv export --frozen --no-dev --no-hashes > /tmp/requirements.txt && uv run pip-audit -r /tmp/requirements.txt
+      - run: uv run python scripts/manage.py evaluate
+      - run: uv run python scripts/audit_repo.py
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.12"
+      - run: npm ci
+      - run: npm run lint && npm run typecheck && npm test && npm run build
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          cd ..
+          uv sync --frozen --python 3.12
+          uv run uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 > /tmp/api.log 2>&1 &
+          cd frontend
+          npm start > /tmp/web.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/api/health && curl -fsS http://127.0.0.1:3000 > /dev/null && break; sleep 2; done
+          npm run test:e2e
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"

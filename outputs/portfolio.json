@@ -1,0 +1,99 @@
+{
+  "data_mode": "synthetic",
+  "as_of": "2026-11-16",
+  "positions": [
+    {
+      "symbol": "DEMO01",
+      "sector": "Banking",
+      "weight": 0.0
+    },
+    {
+      "symbol": "DEMO02",
+      "sector": "Banking",
+      "weight": 0.0
+    },
+    {
+      "symbol": "DEMO03",
+      "sector": "Technology",
+      "weight": 0.0
+    },
+    {
+      "symbol": "DEMO04",
+      "sector": "Technology",
+      "weight": 0.0
+    },
+    {
+      "symbol": "DEMO05",
+      "sector": "Energy",
+      "weight": 0.064
+    },
+    {
+      "symbol": "DEMO06",
+      "sector": "Energy",
+      "weight": 0.06399991
+    },
+    {
+      "symbol": "DEMO07",
+      "sector": "Automobile",
+      "weight": 0.0
+    },
+    {
+      "symbol": "DEMO08",
+      "sector": "Automobile",
+      "weight": 0.03611815
+    },
+    {
+      "symbol": "DEMO09",
+      "sector": "Consumer",
+      "weight": 0.0
+    },
+    {
+      "symbol": "DEMO10",
+      "sector": "Consumer",
+      "weight": 0.064
+    }
+  ],
+  "cash": 0.77188194,
+  "sector_weights": {
+    "Automobile": 0.036118149179701665,
+    "Consumer": 0.06399999847765962,
+    "Technology": 0.0,
+    "Energy": 0.12799991331219618,
+    "Banking": 0.0
+  },
+  "constraints": {
+    "position_cap": 0.064,
+    "sector_cap": 0.2,
+    "minimum_cash": 0.44999999999999996,
+    "annual_volatility_cap": 0.1,
+    "market_stress_loss_cap": 0.08
+  },
+  "constraints_passed": true,
+  "annual_volatility": 0.03257190544988188,
+  "status": "optimized",
+  "profile": {
+    "risk": "conservative",
+    "horizon_months": 12,
+    "experience": "beginner",
+    "language": "en"
+  },
+  "stress_tests": [
+    {
+      "scenario": "Market falls 15%",
+      "return": -0.034217709145433615
+    },
+    {
+      "scenario": "Largest sector falls 20%",
+      "return": -0.025599982662439236
+    },
+    {
+      "scenario": "Rate shock: banking -8%, others -3%",
+      "return": -0.006843541829086723
+    },
+    {
+      "scenario": "Worst historical five-session window at current weights",
+      "return": -0.011634792599292232
+    }
+  ],
+  "disclosure": "Paper simulation only. Stress scenarios are assumptions, not forecasts. Cash earns zero; no trade execution."
+}

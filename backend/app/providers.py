@@ -19,7 +19,9 @@ T = TypeVar("T", bound=BaseModel)
 class GeminiGateway:
     """One gateway per research run; a bounded TTL cache is shared by the service."""
 
-    def __init__(self, settings: Settings, client: Any = None) -> None:
+    def __init__(
+        self, settings: Settings, client: Any = None, cache: Any = None, lock: Any = None
+    ) -> None:
         self.settings = settings
         self.client = client
         self.calls = 0
@@ -27,8 +29,11 @@ class GeminiGateway:
         self.input_tokens = 0
         self.output_tokens = 0
         self.failures = 0
-        self.cache: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
-        self.lock = threading.Lock()
+        self.cache: OrderedDict[str, tuple[float, dict[str, Any]]] = (
+            cache if cache is not None else OrderedDict()
+        )
+        self.lock = lock if lock is not None else threading.Lock()
+        self.started = time.monotonic()
 
     def generate(self, role: str, payload: str, schema: type[T]) -> T | None:
         if not self.settings.gemini_api_key.get_secret_value() and self.client is None:
@@ -43,7 +48,7 @@ class GeminiGateway:
             if cached and time.monotonic() - cached[0] < 900:
                 self.cache_hits += 1
                 return schema.model_validate(cached[1])
-            if self.calls >= self.settings.gemini_max_calls:
+            if self.calls >= self.settings.gemini_max_calls or time.monotonic() - self.started > 75:
                 return None
             if self.client is None:
                 self.client = genai.Client(

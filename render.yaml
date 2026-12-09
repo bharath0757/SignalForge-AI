@@ -1,0 +1,19 @@
+# Deployment configuration only; creating/syncing this Blueprint is a separate action.
+services:
+  - type: web
+    name: signalforge-api
+    runtime: docker
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: SIGNALFORGE_MODE
+        value: offline
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"

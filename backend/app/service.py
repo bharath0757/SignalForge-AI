@@ -3,6 +3,7 @@
 import hashlib
 import threading
 import time
+from collections import OrderedDict
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -48,6 +49,8 @@ class ResearchService:
         self.store = store or Store(settings.signalforge_data_dir / "ledger.duckdb")
         self.lock = threading.RLock()
         self.cache: dict[str, Any] = {}
+        self.provider_cache: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
+        self.provider_lock = threading.Lock()
 
     def baseline(self) -> dict[str, Any]:
         with self.lock:
@@ -75,7 +78,11 @@ class ResearchService:
             raise ValueError("Unknown company symbol")
         base = self.baseline()
         cards = base["evidence"][request.symbol]
-        gateway = GeminiGateway(self.settings) if request.live_ai else None
+        gateway = (
+            GeminiGateway(self.settings, cache=self.provider_cache, lock=self.provider_lock)
+            if request.live_ai
+            else None
+        )
         rejected = 0
         if gateway:
             cards, rejected = extract(

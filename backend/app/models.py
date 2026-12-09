@@ -3,7 +3,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 
 class Contract(BaseModel):
@@ -43,7 +43,7 @@ class Document(Contract):
     text: str = Field(min_length=1, max_length=12000)
     url: HttpUrl
     publisher: str = Field(min_length=1, max_length=80)
-    published_at: datetime
+    published_at: AwareDatetime
     symbols: list[str] = Field(min_length=1, max_length=20)
     kind: Literal["filing", "policy", "news", "social"] = "news"
     # Set only by server-side adapters. Public feed input has no such field.

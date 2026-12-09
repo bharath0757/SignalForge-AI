@@ -45,7 +45,8 @@ def create_app(settings: Settings | None = None, service: ResearchService | None
         if request.url.path != "/api/health":
             if config.signalforge_mode == "live":
                 expected = config.signalforge_api_token.get_secret_value()
-                supplied = request.headers.get("authorization", "").removeprefix("Bearer ")
+                header = request.headers.get("authorization", "")
+                supplied = header[7:] if header.startswith("Bearer ") else ""
                 if not expected or not secrets.compare_digest(supplied, expected):
                     return JSONResponse(
                         {"detail": "A configured server API token is required"}, status_code=401
@@ -111,6 +112,7 @@ def create_app(settings: Settings | None = None, service: ResearchService | None
             "mode": config.signalforge_mode,
             "live_ai_configured": bool(config.gemini_api_key.get_secret_value()),
             "data_mode": holder["service"].data.mode,
+            "default_symbol": holder["service"].data.companies[0].symbol,
         }
 
     @app.post("/api/research")
