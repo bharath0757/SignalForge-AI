@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from pydantic import HttpUrl
 
 from app.models import Company, Dataset, Document, Price
 
@@ -67,7 +68,7 @@ def demo_dataset() -> Dataset:
                 id=f"demo-filing-{i}",
                 title=f"{symbol} synthetic results",
                 text=text,
-                url=f"https://example.com/fixtures/{symbol}",
+                url=HttpUrl(f"https://example.com/fixtures/{symbol}"),
                 publisher="Synthetic fixture",
                 published_at=datetime.combine(dates[-1], datetime.min.time(), UTC),
                 symbols=[symbol],

@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 import feedparser
 import httpx
 from bs4 import BeautifulSoup
+from pydantic import HttpUrl
 
 from app.models import Document
 
@@ -53,7 +54,7 @@ def fetch_source(source: str, symbols: list[str], client: Any = None) -> list[Do
                     id="nse-" + hashlib.sha256(str(row).encode()).hexdigest()[:20],
                     title=text[:240],
                     text=text,
-                    url=url,
+                    url=HttpUrl(url),
                     publisher=publisher,
                     published_at=datetime.now(UTC),
                     symbols=[symbol],
@@ -81,9 +82,11 @@ def fetch_source(source: str, symbols: list[str], client: Any = None) -> list[Do
                         id="rbi-" + hashlib.sha256(link.encode()).hexdigest()[:20],
                         title=entry.get("title", "Policy update")[:240],
                         text=text,
-                        url=link,
+                        url=HttpUrl(link),
                         publisher=publisher,
-                        published_at=datetime(*stamp[:6], tzinfo=UTC),
+                        published_at=datetime(
+                            stamp[0], stamp[1], stamp[2], stamp[3], stamp[4], stamp[5], tzinfo=UTC
+                        ),
                         symbols=symbols,
                         kind="policy",
                         authenticated_origin=True,

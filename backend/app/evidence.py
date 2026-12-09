@@ -41,7 +41,8 @@ def extract(
     symbol: str,
     gateway: GeminiGateway | None = None,
 ) -> tuple[list[Evidence], int]:
-    cards, rejected = [], 0
+    cards: list[Evidence] = []
+    rejected = 0
     for document in documents:
         if symbol not in document.symbols or decisions[document.id].weight == 0:
             continue

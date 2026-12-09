@@ -44,7 +44,9 @@ def debate(cards: list[Evidence], gateway: GeminiGateway | None = None) -> dict[
             uncertainty="conflicting_evidence" if positive and negative else "limited_history",
         ),
     ]
-    arguments, live_roles, rejected = [], [], 0
+    arguments: list[Argument] = []
+    live_roles: list[str] = []
+    rejected = 0
     payload = json.dumps([c.model_dump() for c in cards[:16]])
     for default in defaults:
         chosen = default
