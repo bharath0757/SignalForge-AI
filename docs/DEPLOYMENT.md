@@ -16,7 +16,13 @@ UI: http://localhost:3000. API health: http://localhost:8000/api/health. Both ho
 
 For private/live research, configure `SIGNALFORGE_MODE=live`, a strong `SIGNALFORGE_API_TOKEN`, the Gemini key/model, exact allowed frontend origin and permitted dataset. Do not expose licensed raw data in a public demo. The API token and Gemini key must be secret variables, never `NEXT_PUBLIC_*`.
 
-## Vercel frontend
+## Vercel full application
+
+The root `vercel.json` uses Vercel Services (beta) to deploy Next.js and FastAPI together. Import the repository at its root, not `frontend`, for this configuration. Only the frontend has public ingress. Its server-only `API_BASE_URL` binding reaches the private Python service, keeping the public proxy's validation and live-spending block in place. No external backend URL or API key is needed for the synthetic demo.
+
+`vercel_entry.py` preserves the existing application and places the demo ledger under the function's temporary directory. This storage, caches and limits are instance-local and reset across cold starts/redeployments; the hosted ledger is not durable or shared between instances. No private records or licensed datasets should be uploaded to this public demo. Python is pinned to 3.12. Deployment remains offline unless explicitly configured otherwise.
+
+## Alternative: Vercel frontend with external API
 
 Import this repository with root directory `frontend`, framework Next.js, Node 24, install `npm ci`, build `npm run build`. Set server-only `API_BASE_URL` to the selected backend HTTPS origin. If the backend requires a token, configure the same `SIGNALFORGE_API_TOKEN` server-side. The public proxy blocks live AI spending and exposes only shared non-sensitive demo research; keep private datasets behind additional application authentication.
 

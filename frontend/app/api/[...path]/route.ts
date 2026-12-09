@@ -77,16 +77,16 @@ async function proxy(
     };
     if (process.env.SIGNALFORGE_API_TOKEN)
       headers.Authorization = `Bearer ${process.env.SIGNALFORGE_API_TOKEN}`;
-    const response = await fetch(
-      `${process.env.API_BASE_URL || "http://127.0.0.1:8000"}/api/${route}`,
-      {
-        method: request.method,
-        headers,
-        body,
-        cache: "no-store",
-        signal: AbortSignal.timeout(120000),
-      },
-    );
+    const baseUrl = (
+      process.env.API_BASE_URL || "http://127.0.0.1:8000"
+    ).replace(/\/$/, "");
+    const response = await fetch(`${baseUrl}/api/${route}`, {
+      method: request.method,
+      headers,
+      body,
+      cache: "no-store",
+      signal: AbortSignal.timeout(120000),
+    });
     return new NextResponse(response.body, {
       status: response.status,
       headers: {
