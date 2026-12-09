@@ -17,6 +17,9 @@ Local checks on **9 December 2026**. These are measured engineering results, not
 | Automated accessibility | axe WCAG A/AA scans: no violations in tested desktop and 375px mobile overview views |
 | Frontend dependency audit | npm audit: no known vulnerabilities reported |
 | Docker Compose configuration | `docker compose config --quiet` passed |
+| Render Blueprint configuration | Passed validation against Render's published JSON schema; no deployment created |
+| Clean clone / fresh dependencies | Frozen Python install and `npm ci` succeeded; all 54 backend tests passed again at 98.41% coverage; production frontend build passed |
+| Clean-clone repository audit at `6be562f` | 811,073 tracked bytes + 286,478 Git bytes = **1,097,551 bytes**; only local `main`; no high-confidence historical secret-pattern findings |
 | Repository audit before final audit commit | 806,193 tracked bytes + 331,008 Git bytes = **1,137,201 bytes**; local branch `main`; zero high-confidence historical secret-pattern findings |
 
 The browser workflow covers research, exact citation highlighting and Escape/focus restoration, Hindi/context changes, portfolio export, all three shock scenarios, mobile overflow and runtime page errors. Separate cases cover backend failure/retry UI, public live-AI spending denial, cross-origin rejection and oversized requests. The successful workflow recorded no JavaScript page errors. An additional browser console inspection reported no errors or warnings; a 768px layout check found no page-level horizontal overflow. Manual screenshot inspection covered desktop and mobile; the skip link received a visible keyboard outline.
@@ -50,4 +53,4 @@ These are demonstrations on seeded fabricated data. They do not establish real-w
 - **Tool warnings:** Starlette's test client reports an httpx deprecation warning. Tests pass; this is recorded rather than suppressed. The installed ESLint 9 line reports an upstream support warning; the selected Next.js-compatible configuration passes lint and the dependency audit reports no vulnerabilities.
 - No hackathon submission, demo-video upload, external announcement or evaluator attempt was made.
 
-Fresh-clone verification, remote branch/head checks and CI status are recorded after the final push. Repository-size figures above are a dated pre-final measurement; the final clean-clone audit is authoritative.
+The clean clone used an independent Git object store and newly installed dependency environments. Dependency environments and build artifacts are ignored and are not part of the source repository. The remote had only `main` before delivery. GitHub Actions results are available on the repository's Actions page after pushing; no unobserved CI result is claimed here. Later documentation commits may slightly increase the measured repository size.
