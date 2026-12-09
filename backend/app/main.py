@@ -18,6 +18,8 @@ from app.config import Settings
 from app.models import QuestionRequest, ResearchRequest, ShockRequest
 from app.service import ResearchService
 
+MAX_RATE_LIMIT_CLIENTS = 1000
+
 
 def create_app(settings: Settings | None = None, service: ResearchService | None = None) -> FastAPI:
     config = settings or Settings()
@@ -53,8 +55,13 @@ def create_app(settings: Settings | None = None, service: ResearchService | None
                     )
             host = request.client.host if request.client else "unknown"
             now = time.monotonic()
-            if len(arrivals) >= 1000 and host not in arrivals:
-                return JSONResponse({"detail": "Server busy; retry later"}, status_code=429)
+            if len(arrivals) >= MAX_RATE_LIMIT_CLIENTS and host not in arrivals:
+                # Reclaim expired clients without evicting anyone's active request budget.
+                expired = [key for key, hits in arrivals.items() if now - hits[-1] > 60]
+                for key in expired:
+                    del arrivals[key]
+                if len(arrivals) >= MAX_RATE_LIMIT_CLIENTS:
+                    return JSONResponse({"detail": "Server busy; retry later"}, status_code=429)
             window = arrivals[host]
             while window and now - window[0] > 60:
                 window.popleft()

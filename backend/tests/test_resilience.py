@@ -266,3 +266,27 @@ def test_auth_accepts_only_exact_token(tmp_path):
         assert (
             client.get("/api/ledger", headers={"Authorization": "Bearer wrong"}).status_code == 401
         )
+
+
+def test_full_rate_limit_table_recovers_without_resetting_active_budgets(monkeypatch):
+    tick = [0.0]
+    monkeypatch.setattr("app.main.MAX_RATE_LIMIT_CLIENTS", 2)
+    monkeypatch.setattr("app.main.time", SimpleNamespace(monotonic=lambda: tick[0]))
+    service = SimpleNamespace(store=SimpleNamespace(recent=lambda: []))
+    application = create_app(Settings(_env_file=None), service)
+
+    def visit(host, count=1):
+        with TestClient(application, client=(host, 50000)) as client:
+            for _ in range(count):
+                response = client.get("/api/ledger")
+            return response.status_code
+
+    assert visit("first", 30) == 200
+    tick[0] = 30
+    assert visit("second", 30) == 200
+    assert visit("third") == 429  # Full table still contains two active clients.
+    tick[0] = 61
+    assert visit("third") == 200  # Only the first client's expired window is reclaimed.
+    assert visit("second") == 429  # The second client's budget remains enforced.
+    tick[0] = 92
+    assert visit("first") == 200

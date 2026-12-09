@@ -13,6 +13,14 @@ The user supplied six repository evaluation areas. Their exact scoring weights a
 
 Technical judging emphasis from the conversation: forecast/reasoning 20%, citation accuracy 20%, manipulation resistance 20%, risk management 15%, explainability/UX 15%, engineering/cost 10%. Manipulation resistance was described as the tie-breaker. No score is inferred from local checks.
 
+## Final focused review
+
+The 9 December 2026 final pass checked module boundaries, request validation, bounded resource use, regression coverage, existing keyboard/axe checks and alignment with the research workflow. It corrected malformed-origin handling and expired rate-limit retention, with behavioral regression tests. No new runtime dependency was added.
+
+The six criteria above have implementation and test evidence; they are not certified full marks. The latest local suite passes 55 backend tests (98.64% combined statement/branch coverage) and 10 frontend tests. Coverage measures execution of code, not correctness of financial forecasts or an evaluator's score. See [actual verification](VERIFICATION.md) and the repository's GitHub Actions runs for build/browser results.
+
+Remaining evaluation risks are explicit: live Gemini/data access, deployment, full-text filings/MCP, complete assistive-technology and native-language review, and real-world predictive validation. These gaps prevent an honest claim that every original requirement or a 98% judging target has been achieved.
+
 ## Ten-phase implementation record
 
 | Phase | Deliverable | Verification / boundary |

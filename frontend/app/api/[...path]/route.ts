@@ -17,15 +17,23 @@ async function proxy(
   if (!allowed.has(route))
     return NextResponse.json({ detail: "Unknown endpoint" }, { status: 404 });
   const origin = request.headers.get("origin");
-  if (
-    request.method === "POST" &&
-    origin &&
-    new URL(origin).host !== request.headers.get("host")
-  )
-    return NextResponse.json(
-      { detail: "Cross-origin request rejected" },
-      { status: 403 },
-    );
+  if (request.method === "POST" && origin) {
+    let sameHost = false;
+    try {
+      const parsed = new URL(origin);
+      sameHost =
+        ["http:", "https:"].includes(parsed.protocol) &&
+        parsed.origin === origin &&
+        parsed.host === request.headers.get("host");
+    } catch {
+      // Malformed and opaque origins fail closed without becoming server errors.
+    }
+    if (!sameHost)
+      return NextResponse.json(
+        { detail: "Cross-origin request rejected" },
+        { status: 403 },
+      );
+  }
   try {
     const reader = request.body?.getReader();
     const chunks: Uint8Array[] = [];

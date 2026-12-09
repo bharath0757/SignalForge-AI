@@ -4,13 +4,13 @@ Local checks on **9 December 2026**. These are measured engineering results, not
 
 | Check | Actual result |
 |---|---|
-| Backend regression suite | **54 passed**; includes data, trust, citation, provider failure, forecast leakage, portfolio, API/auth and shock tests |
-| Backend coverage | **98.41% combined statement/branch coverage**; required threshold 95%; 742 statements and 204 branches |
+| Backend regression suite | **55 passed**; includes data, trust, citation, provider failure, forecast leakage, portfolio, API/auth, rate-limit recovery and shock tests |
+| Backend coverage | **98.64% combined statement/branch coverage**; required threshold 95%; 747 statements and 208 branches |
 | Python lint / format | Ruff check and format check passed |
 | Python typing | mypy passed across 15 application source files |
 | Python static security | Bandit application scan passed with no findings |
 | Python dependency audit | pip-audit of locked runtime dependencies: no known vulnerabilities reported |
-| Frontend unit tests | **3 passed** in Vitest |
+| Frontend unit tests | **10 passed** in Vitest, including malformed/opaque/cross-origin rejection and valid same-host forwarding |
 | Frontend types / lint | TypeScript and ESLint passed |
 | Production build | Next.js 16.5.1 build passed |
 | Browser end-to-end | **3 passed** in isolated headless Microsoft Edge on Windows |
@@ -38,6 +38,8 @@ These are demonstrations on seeded fabricated data. They do not establish real-w
 
 ## Failures found and resolved
 
+- Final focused review found malformed Origin headers could raise an uncaught URL parsing error. Invalid/opaque/non-HTTP origins now receive a controlled 403 before backend access; valid same-host requests still work.
+- Final focused review found a full rate-limit client table retained expired clients. It now reclaims only expired windows when capacity is reached; regression tests prove active clients cannot reset their budgets through eviction.
 - The first GitHub Actions run caught an invalid ARIA label on the lazy chart placeholder, a transient state missed by the local run. The placeholder now exposes a named indeterminate progress bar; the accessibility assertion remains enabled.
 - Initial full coverage execution inside the restricted Windows process environment encountered a native SCS-library handle exception. The same full suite passed with narrowly approved native execution; individual groups also passed. No machine security setting was changed.
 - Browser verification found a localhost/127.0.0.1 origin comparison mismatch. Host comparison was corrected while cross-origin rejection was retained and tested.
