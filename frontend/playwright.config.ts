@@ -6,7 +6,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60000,
   use: {
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000",
     channel: process.env.PLAYWRIGHT_CHANNEL || "chromium",
     headless: true,
     trace: "retain-on-failure",
