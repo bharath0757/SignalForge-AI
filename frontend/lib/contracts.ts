@@ -1,3 +1,4 @@
+export type DataSource = "synthetic" | "market";
 export type Profile = {
   risk: "conservative" | "balanced" | "aggressive";
   horizon_months: number;
@@ -33,8 +34,18 @@ export type Forecast = {
   evidence_count: number;
   features: Record<string, number>;
   uncertainty: string;
+  direction: "outperform" | "underperform" | "uncertain";
+  evidence_ids: string[];
 };
 export type Portfolio = {
+  drawdown: {
+    max_drawdown: number;
+    limit: number;
+    passed: boolean;
+    exposure_scale: number;
+    observations: number;
+    method: string;
+  };
   cash: number;
   annual_volatility: number;
   positions: { symbol: string; sector: string; weight: number }[];
@@ -66,6 +77,19 @@ export type Debate = {
   disagreement: boolean;
 };
 export type Research = {
+  source_status: {
+    source: string;
+    status: string;
+    documents: number;
+    detail: string;
+  }[];
+  price_sources: {
+    symbol: string;
+    url: string;
+    as_of: string;
+    field: string;
+  }[];
+  evidence_cutoff: string;
   run_id: string;
   as_of: string;
   data_mode: string;
@@ -112,6 +136,10 @@ export type Research = {
   elapsed_ms: number;
 };
 export type Shock = {
+  verification: string;
+  evidence: Evidence[];
+  documents: Document[];
+  debate: Debate;
   scenario: string;
   gate: Gate;
   affected_symbols: string[];

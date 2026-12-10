@@ -92,12 +92,18 @@ class ResearchRequest(Contract):
     profile: Profile = Field(default_factory=Profile)
     symbol: str = Field(default="DEMO01", pattern=r"^[A-Z0-9&^.\-]{1,24}$")
     live_ai: bool = False
+    data_source: Literal["synthetic", "market"] = "synthetic"
 
 
 class ShockRequest(ResearchRequest):
     scenario: Literal["rate_hike", "fake_fraud", "poisoned_document", "custom"]
     title: str = Field(default="User-supplied event", min_length=1, max_length=240)
     text: str = Field(default="", max_length=12000)
+    source_url: HttpUrl | None = None
+    published_at: AwareDatetime | None = None
+    affected_symbols: list[str] = Field(default_factory=list, max_length=20)
+    # Evidence verification happens server-side; no trusted flag is accepted.
+    source_kind: Literal["filing", "policy", "news", "social"] = "news"
 
 
 class QuestionRequest(ResearchRequest):

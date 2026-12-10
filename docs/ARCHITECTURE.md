@@ -47,4 +47,14 @@ The shock service creates an isolated document and recomputes only affected comp
 
 ## Deliberate limits
 
-One-process deployment; no trading, distributed queue, distributed cache or tenant accounts. Language support covers reviewed-in-code educational templates in English, Hindi and Telugu; source quotations remain in their original language. Browser audio depends on installed voices. No native-speaker review has been performed. The eight functional groups in the README are reconstructed from the supplied shared conversation; the original handbook PDF was not available in this chat.
+One-process deployment; no trading, distributed queue, distributed cache or tenant accounts. Language support covers reviewed-in-code educational templates in English, Hindi and Telugu; source quotations remain in their original language. Browser audio depends on installed voices. No native-speaker review has been performed. The supplied eight-page handbook is mapped to implementation and limits in HANDBOOK_ALIGNMENT.md.
+
+## Live snapshots and typed boundaries
+
+`MarketSnapshots` serializes refreshes, caches successful snapshots for 900 seconds and applies a 60-second cooldown after price failures. A refresh failure does not replace live prices with fabricated values. Each source is independent and returns an explicit status. Yahoo uses a worker-local temporary cache; sequential downloads avoid its SQLite first-use race. RBI timezone-less dates are parsed only as known-source IST. NSE attachment fetches accept fixed official HTTPS hosts and paths, no redirects or user-selected destinations.
+
+`ForecastInput`, `ProbabilityEstimate`, `ForecastResult`, `EvaluationRecord`, `RiskLimits`, `DrawdownResult`, `SourceStatus` and `Baseline` make numeric and orchestration interfaces explicit. The shock service is separate from research orchestration; profile controls are separate from dashboard request state. A failed market request remembers its requested mode when retried.
+
+Before allocation is published, `constrain_drawdown` computes equity from daily returns including initial equity, tests maximum peak-to-trough loss, and geometrically reduces exposure until within the profile cap (or all cash). This is an in-sample daily-rebalanced constraint; it cannot bound future losses. It is distinct from the 20-session buy-and-hold backtest’s rebalance-boundary drawdown.
+
+Judge input cannot assert authentication. The URL, exact passage (at least 30 characters), affected symbols and optional timestamp must match a server-retrieved admitted document. The event still passes manipulation screening. Identical quotations are deduplicated per company so replaying an existing passage cannot amplify the evidence nudge.

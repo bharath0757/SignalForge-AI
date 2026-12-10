@@ -1,15 +1,18 @@
 """Long-only paper allocations with explicit context, risk checks and cash fallback."""
 
+from collections.abc import Sequence
 from typing import Any
 
 import cvxpy as cp
 import numpy as np
 from sklearn.covariance import LedoitWolf
 
+from app.drawdown import constrain_drawdown
 from app.models import Company, Profile
+from app.result_types import ForecastInput, RiskLimits
 
 
-def constraints_for(profile: Profile) -> dict[str, float]:
+def constraints_for(profile: Profile) -> RiskLimits:
     base = {
         "conservative": (0.08, 0.20, 0.35, 0.10, 0.08),
         "balanced": (0.10, 0.25, 0.20, 0.16, 0.12),
@@ -27,6 +30,7 @@ def constraints_for(profile: Profile) -> dict[str, float]:
         "minimum_cash": cash,
         "annual_volatility_cap": volatility,
         "market_stress_loss_cap": stress,
+        "historical_drawdown_cap": stress,
     }
 
 
@@ -41,7 +45,7 @@ def returns_matrix(companies: list[Company]) -> np.ndarray:
 
 
 def allocate(
-    companies: list[Company], forecasts: list[dict[str, Any]], profile: Profile
+    companies: list[Company], forecasts: Sequence[ForecastInput], profile: Profile
 ) -> dict[str, Any]:
     caps = constraints_for(profile)
     returns = returns_matrix(companies)
@@ -80,6 +84,9 @@ def allocate(
                 status = "optimized"
         except cp.error.SolverError:
             status = "cash_solver_unavailable"
+    weights, drawdown = constrain_drawdown(returns, weights, caps["historical_drawdown_cap"])
+    if drawdown["exposure_scale"] < 1:
+        status = "scaled_to_drawdown_limit"
     sectors = {
         s: float(sum(weights[i] for i, c in enumerate(companies) if c.sector == s))
         for s in {c.sector for c in companies}
@@ -96,6 +103,7 @@ def allocate(
         weights[:] = 0
         sectors = {s: 0.0 for s in sectors}
         volatility, status = 0.0, "cash_constraint_fallback"
+        weights, drawdown = constrain_drawdown(returns, weights, caps["historical_drawdown_cap"])
     daily = returns @ weights
     worst_week = min(
         (float(np.prod(1 + daily[i : i + 5]) - 1) for i in range(max(0, len(daily) - 4))), default=0
@@ -112,6 +120,7 @@ def allocate(
         "annual_volatility": volatility,
         "status": status,
         "profile": profile.model_dump(),
+        "drawdown": drawdown,
         "stress_tests": [
             {"scenario": "Market falls 15%", "return": float(-0.15 * weights.sum())},
             {"scenario": "Largest sector falls 20%", "return": -0.2 * max(sectors.values())},

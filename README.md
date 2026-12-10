@@ -4,11 +4,13 @@
 
 SignalForge connects source admission, exact-span citations, Bull/Bear/Skeptic/Judge viewpoints, benchmark-relative probability estimates and a context-aware **paper** portfolio. The Market Shock laboratory shows what changes when a new event is admitted, unverified or quarantined.
 
-> **Evaluator status:** The default app runs entirely offline on explicitly synthetic data. No API key is required. Gemini and market-source adapters are implemented and tested with local mocks; live Gemini inference has not been verified because no key was configured. No live performance, deployment, hackathon submission or 97% evaluator score is claimed. See [actual verification results](docs/VERIFICATION.md) and [limitations](#honest-limitations).
+**Live demo:** [signalforge-ai-pink.vercel.app](https://signalforge-ai-pink.vercel.app) — Next.js and a private FastAPI service on Vercel, with separate on-demand market research and reproducible synthetic demo modes.
+
+> **Evaluator status:** This revision implements the eight requirements in the supplied **PromptWaves Participant Handbook**, pages 3–4, and the judge-feed workflow on page 6. Live retrieval requires `SIGNALFORGE_MARKET_ENABLED=true`; the local default stays offline. The public debate remains explicitly deterministic at the owner's request; no live Gemini success is claimed. Read the [requirement-by-requirement evidence](docs/HANDBOOK_ALIGNMENT.md), [actual checks](docs/VERIFICATION.md) and [limitations](#honest-limitations). No score improvement or hackathon submission is claimed.
 
 ## Chosen vertical and user context
 
-**FinTech / Financial Research**, for a first-time Indian retail investor who needs understandable research, verifiable sources and risk boundaries. This is the vertical proposed in the supplied project conversation; an organizer-provided vertical list was not available for independent confirmation.
+**FinTech / Financial Research**, for a first-time Indian retail investor who needs understandable research, verifiable sources and risk boundaries. This directly addresses the handbook’s “Signal in the noise” challenge: an Indian investor research desk that is sourced, probabilistic and resistant to manipulation.
 
 The assistant changes behavior with risk comfort, experience and horizon. A beginner receives smaller positions and more cash. A horizon under six months retains at least 70% cash. English, Hindi and Telugu educational explanations are available, with optional browser speech. No brokerage connection, personalized trade recommendation or trade execution exists.
 
@@ -47,21 +49,30 @@ For a production build smoke test: `cd frontend`, `npm run build`, `npm start`. 
 6. **Evaluation & costs:** inspect walk-forward Brier versus the 0.25 baseline, reliability table, token counts and provenance. Synthetic metrics demonstrate code behavior, not real investment skill.
 7. Switch explanation language, optionally read it aloud, ask a source question such as “revenue”, and export `forecasts.csv`.
 
+
+## Live judging walkthrough
+
+1. Open the [deployed app](https://signalforge-ai-pink.vercel.app). With market retrieval enabled, it requests current available Indian market data. Check observation/retrieval dates and every source status before interpreting the result. For a repeatable offline review use [the synthetic demo](https://signalforge-ai-pink.vercel.app/?demo=1).
+2. Inspect **Evidence & trust** and open an exact passage. Forecasts include their direction, benchmark-relative probability, horizon, numerical method and evidence IDs; historical price provenance is linked separately. No evidence is presented as proof of future performance.
+3. Open **Market Shock lab**, choose **Judge feed item**, and supply an event title, original URL, exact passage and affected companies. The server re-fetches its fixed official/news feeds in market mode. It never fetches the user-entered URL directly.
+4. A matching admitted source passage may influence the isolated rerun. A made-up fraud allegation remains unverified; a poisoned passage is quarantined. Review before/after probabilities, cited viewpoints and rechecked risk. An event outside the retrieved source window remains unverified even if it could be authentic.
+5. Use the labelled hypothetical rate-hike fixture when demonstrating the mechanics without a current matching announcement. This is not represented as a real RBI action. The baseline is unchanged, so every judge starts from the same snapshot.
+
 ## Approach and decision logic
 
-1. **Ingest a snapshot.** Prices must be finite, positive, ordered and exactly aligned with the benchmark. A source carries a timestamp and provenance. Documents after the observation cutoff are excluded. Snapshots older than four calendar days are marked stale.
+1. **Ingest a snapshot.** Prices must be finite, positive, ordered and exactly aligned with the benchmark. A source carries a timestamp and provenance. Documents after the evidence cutoff are excluded. Market research uses the retrieval date for evidence and the last available session for prices; historical evaluation never receives current documents. Snapshots older than four calendar days are marked stale.
 2. **Admit evidence conservatively.** Primary-source provenance is assigned by server adapters. Injection patterns, hidden characters and social duplicate bursts trigger quarantine. Unverified items have zero forecast weight. Corroboration is a documented heuristic, not a truth oracle.
 3. **Verify before publishing.** Research facts are verbatim quotations with document IDs, exact offsets and source URLs. Unsupported model quotes and unknown evidence IDs are rejected. Interpretations are labelled separately.
 4. **Compare viewpoints.** Bull, Bear and Skeptic run separately; Judge sees their structured arguments. Gemini has no tools. Offline rules preserve the same contract. No model can directly set an allocation or execute an action.
 5. **Estimate a bounded probability.** Target: outperform the benchmark over the next **20 trading sessions**. Features are momentum, volatility, relative momentum and volume. Regularized logistic regression uses chronological training and a purged calibration segment. Estimates shrink toward 0.5 and stay in [0.35, 0.65]. A transparent evidence heuristic may shift the result by at most two percentage points. Insufficient history/classes returns 0.5.
-6. **Apply investor context and risk.** CVXPY with Ledoit–Wolf covariance builds a long-only paper allocation. No measurable edge, solver failure or a failed constraint check returns cash. Stress assumptions and turnover costs are explicit.
+6. **Apply investor context and risk.** CVXPY with Ledoit–Wolf covariance builds a long-only paper allocation. No measurable edge, solver failure or a failed constraint check returns cash. A measured historical daily-rebalanced drawdown check reduces exposure until the profile limit is satisfied, with cash as the terminating fallback. Stress assumptions and turnover costs are explicit.
 7. **Isolate shocks.** New events pass the same gate and verifier. Only affected forecasts are recomputed; the portfolio is rechecked. A scenario never mutates the baseline.
 
 See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for equations, training cutoffs, cache behavior and tradeoffs.
 
 ### Portfolio constraints
 
-| Simulation mode | Base position cap | Sector cap | Base minimum cash | Annual volatility cap | Assumed market stress-loss cap |
+| Simulation mode | Base position cap | Sector cap | Base minimum cash | Annual volatility cap | Stress-loss / historical drawdown cap |
 |---|---:|---:|---:|---:|---:|
 | Conservative | 8% | 20% | 35% | 10% | 8% |
 | Balanced | 10% | 25% | 20% | 16% | 12% |
@@ -71,17 +82,17 @@ Beginner mode multiplies the position cap by 0.8 and adds ten percentage points 
 
 ## Features and requirement traceability
 
-The eight functional groups below are reconstructed from the finalized shared conversation. The original handbook PDFs were referenced there but were not attached to this chat. The exact automated evaluator weights and High/Medium/Low mapping remain unknown.
+The supplied handbook has now been read in full. Its eight mandatory capabilities and live judging instructions are traced in [HANDBOOK_ALIGNMENT.md](docs/HANDBOOK_ALIGNMENT.md). The six repository evaluation categories are distinct from the handbook’s technical judging weights; neither yields an automatically guaranteed score.
 
 | Requirement | Implementation | Reproducible evidence |
 |---|---|---|
-| Market/research ingestion and provenance | `market_data.py`, `ingestion.py`, `storage.py` | `test_market_data.py`, source-adapter cases in `test_resilience.py` |
+| Market/research ingestion and provenance | `market_data.py`, `market_snapshot.py`, `ingestion.py`, `filings.py` | `test_market_data.py`, `test_alignment.py`, source-adapter cases in `test_resilience.py` |
 | Manipulation resistance | `trust.py` | `test_trust.py`, poisoned/fraud end-to-end tests |
 | Citation accuracy | `evidence.py` | `test_evidence.py`, forged quote rejection |
 | Three viewpoints and a judge | `agents.py`, `providers.py` | `test_agents.py`, valid/malformed Gemini mocks |
 | Four-week forecast and uncertainty | `forecast.py` | `test_forecast.py`, future-price mutation regression |
-| Context-aware paper portfolio and risk | `portfolio.py`, `backtest.py` | `test_portfolio.py`, `test_backtest.py`, solver failure |
-| Live event input / Market Shock | `service.py`, `/api/shock` | Three official-style scenario tests and browser workflow |
+| Context-aware paper portfolio and risk | `portfolio.py`, `drawdown.py`, `backtest.py` | `test_portfolio.py`, `test_backtest.py`, solver failure |
+| Live event input / Market Shock | `shocks.py`, `/api/shock` | Three labelled fixtures plus a judge-supplied source URL, exact passage and affected-company workflow |
 | Explainability, languages and accessible UX | `frontend/components`, explanation templates | Vitest, Playwright, axe, screenshot/manual inspection |
 
 Backend paths are under `backend/app/`; Python tests are under `backend/tests/`. [EVALUATION.md](docs/EVALUATION.md) maps the six repository evaluation areas and ten implementation phases to evidence.
@@ -131,7 +142,7 @@ Copy `.env.example` to `.env` locally and configure `GEMINI_API_KEY` and a model
 uv run python scripts/manage.py research --live-ai --output runtime/live-research
 ```
 
-This explicitly requests live inference from the local CLI. To use the backend API, additionally set `SIGNALFORGE_MODE=live` and `SIGNALFORGE_API_TOKEN`; pass the token as a Bearer header from a trusted client. The public web proxy deliberately refuses paid/live AI requests. Live access has **not** been verified in this build; the user requested offline testing first.
+This explicitly requests live inference from the local CLI. To use the backend API, additionally set `SIGNALFORGE_MODE=live` and `SIGNALFORGE_API_TOKEN`; pass the token as a Bearer header from a trusted client. The public web proxy deliberately refuses paid/live AI requests. Live access has **not** been verified. The owner chose deterministic debate for this release after the deployed project was checked; no Gemini key was present in its Production configuration at that check.
 
 Gemini is the only AI provider. The research extractor and four debate roles use schema-constrained calls. Failures fall back to deterministic verified content and are labelled. Calls, retries, payloads, output tokens and elapsed work are bounded. A 15-minute bounded cache avoids repeated successful requests. Cost estimates remain unknown until input/output rates are configured; a free-tier quota is not assumed.
 
@@ -140,9 +151,10 @@ Gemini is the only AI provider. The research extractor and four debate roles use
 | Source | Usage | Default/live status |
 |---|---|---|
 | Seeded local generator | Synthetic prices, volumes, filings and scenarios | Default; reproducible; no external facts |
-| Yahoo Finance via yfinance | Adjusted historical NSE prices, Nifty 50 benchmark, latest available close | Optional explicit local import; mocked adapter tests |
-| RBI official RSS | Policy text, publication dates and links | Optional explicit ingestion; mocked transport tests |
-| NSE announcements API | Announcement metadata and source links | Optional explicit ingestion; not full filing/PDF analysis |
+| Yahoo Finance via yfinance | Adjusted historical NSE prices, Nifty 50 benchmark, latest available close | On-demand server retrieval after operator opt-in; local CLI import also supported |
+| RBI official RSS | Policy text, publication dates and links | Current RSS text and publication timestamps; timezone-less RBI timestamps are interpreted as IST |
+| NSE announcements API | Announcement metadata plus bounded official PDF attachments | Up to three selectable-text PDFs per refresh, eight pages each; metadata fallback when unavailable |
+| Yahoo Finance news RSS | Attributed headlines and summaries; lexical sentiment | Retrieved news is not automatically trusted; unsupported news has zero forecast weight |
 | Google Gemini API | Verbatim extraction and evidence-bound viewpoint selection | Optional; key required; live call unverified |
 
 The finalized conversation permits external market data, superseding its earlier anonymized-only proposal. That does not grant redistribution rights. Check provider terms for your intended use. Do not publish restricted raw datasets through this demo.
@@ -153,15 +165,15 @@ uv run python scripts/manage.py ingest --source rbi --confirm-data-permission
 uv run python scripts/manage.py ingest --source nse --confirm-data-permission
 ```
 
-The market import covers HDFC Bank, ICICI Bank, TCS, Infosys, Reliance, ONGC, Maruti Suzuki, Mahindra & Mahindra, ITC and Hindustan Unilever, benchmarked to Nifty 50. Source outages, insufficient history and provider blocks fail explicitly. Restart the backend to load a new snapshot. Imported data lives only in ignored `runtime/`. A custom `Dataset` JSON supports other symbols; imports must meet the schema and operator must establish provenance.
+The market import covers HDFC Bank, ICICI Bank, TCS, Infosys, Reliance, ONGC, Maruti Suzuki, Mahindra & Mahindra, ITC and Hindustan Unilever, benchmarked to Nifty 50. In the UI, choose **Fetch market research** after enabling `SIGNALFORGE_MARKET_ENABLED=true` on the backend. It retrieves an isolated snapshot, reused for up to 15 minutes per worker. Failed price retrieval never silently substitutes synthetic prices: use **Use synthetic demo** explicitly. Each source reports success, empty results or failure. The CLI file-import path still requires a backend restart. Imported data lives only in ignored `runtime/`. A custom `Dataset` JSON supports other symbols; imports must meet the schema and operator must establish provenance.
 
 References: [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [yfinance](https://github.com/ranaroussi/yfinance), [NSE data policy](https://www.nseindia.in/static/market-data/nse-data-policy), [NSE MCP information](https://www.nseindia.in/nse-mcp). The NSE MCP interface is documented as a possible extension; no MCP integration is claimed.
 
 ## Honest limitations
 
-- No real-market predictive accuracy, profitability or 97% score has been established. Synthetic Brier/backtest values must not be interpreted as investment performance.
-- Live Gemini, live provider access and a public deployment remain unverified. Deployment files are configuration, not evidence of a running service.
-- There is no full-text PDF/earnings-call ingestion, point-in-time fundamental dataset, streaming quote feed or NSE MCP client. Price updates use explicit snapshots. The dashboard shows latest available **close**, not a real-time price.
+- No real-market predictive accuracy, profitability or new evaluator score has been established. Synthetic Brier/backtest values must not be interpreted as investment performance.
+- Live Gemini remains unverified and public debate stays deterministic. Live Yahoo prices, news and RBI text were retrieved locally on 10 December 2026; NSE requests timed out or returned no matching records. See dated deployment checks in [VERIFICATION.md](docs/VERIFICATION.md). Ledgers, caches and rate limits are instance-local and ephemeral.
+- NSE PDF extraction is limited to selectable text, eight pages and 2 MB per attachment; scanned/encrypted/large filings fall back to the announcement description and API URL. There is no earnings-call pipeline, point-in-time fundamental dataset, streaming quote feed or NSE MCP client. Source outages may leave a company without filing evidence; missing evidence is shown rather than invented. Price updates use explicit snapshots. The dashboard shows latest available **close**, not a real-time price.
 - Citation checking verifies exact spans and IDs, not semantic entailment of arbitrary paraphrases. Source credibility and sentiment are heuristics; novel misinformation or injection can evade screening.
 - Evidence nudges and optimizer utility are hand-set research heuristics. They are not separately calibrated on real outcomes. The small synthetic evaluation has no statistical power to prove superiority.
 - Language support covers educational explanation templates, not full translation of every UI label/source. No native-speaker certification; optional speech depends on installed voices.
@@ -174,4 +186,4 @@ Work stays on **`main` only**. Dependency trees, builds, environments, databases
 
 AI coding assistance: OpenAI Codex was used to implement and review this project. Optional application AI: Google Gemini through `google-genai`, model selected by configuration. Offline runs make **zero** model calls and use deterministic rules. Dependencies retain their own licenses; repository code uses the existing MIT license.
 
-The implementation follows the [finalized shared project conversation](https://chatgpt.com/share/6b195dda-8abc-83ec-9453-7a66be837888). The 97% first-submission target is an aspiration only. **No hackathon submission has been made.**
+The implementation follows the [finalized shared project conversation](https://chatgpt.com/share/6b195dda-8abc-83ec-9453-7a66be837888). The requested 98% target and 100% alignment target are aspirations; only the external evaluator can establish the next score. **No hackathon submission has been made.**

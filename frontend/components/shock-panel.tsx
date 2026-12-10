@@ -3,27 +3,54 @@ import { useState } from "react";
 import { FlaskConical, ShieldCheck, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import type { Profile, Shock } from "@/lib/contracts";
+import type {
+  DataSource,
+  Evidence,
+  Profile,
+  Research,
+  Shock,
+} from "@/lib/contracts";
+import { EvidenceViewer } from "@/components/evidence-viewer";
 import { percent } from "@/lib/utils";
 export function ShockPanel({
   symbol,
   profile,
+  dataSource,
+  companies,
 }: {
   symbol: string;
   profile: Profile;
+  dataSource: DataSource;
+  companies: Research["companies"];
 }) {
   const [scenario, setScenario] = useState("rate_hike");
   const [text, setText] = useState("");
   const [result, setResult] = useState<Shock | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [title, setTitle] = useState("Judge-supplied event");
+  const [affected, setAffected] = useState<string[]>([symbol]);
+  const [card, setCard] = useState<Evidence | null>(null);
   async function run(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
     setResult(null);
     try {
-      setResult(await api<Shock>("shock", { symbol, profile, scenario, text }));
+      setResult(
+        await api<Shock>("shock", {
+          symbol,
+          profile,
+          scenario,
+          text,
+          title,
+          data_source: dataSource,
+          ...(scenario === "custom"
+            ? { source_url: sourceUrl || null, affected_symbols: affected }
+            : {}),
+        }),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Scenario failed. Try again.");
     } finally {
@@ -36,7 +63,8 @@ export function ShockPanel({
         <div>
           <h2>Put the research under pressure</h2>
           <p>
-            Run a hypothetical event through the same trust and risk controls.
+            Add a judge-supplied feed item or run a fixture. Compare forecasts,
+            cited debate and portfolio risk before and after.
           </p>
         </div>
         <FlaskConical size={28} aria-hidden="true" />
@@ -59,10 +87,48 @@ export function ShockPanel({
             <option value="poisoned_document">
               Poisoned document · injection
             </option>
-            <option value="custom">Your own untrusted feed item</option>
+            <option value="custom">Judge feed item · verify and rerun</option>
           </select>
           {scenario === "custom" ? (
             <>
+              <label htmlFor="event-title">Event title</label>
+              <input
+                id="event-title"
+                name="title"
+                required
+                maxLength={240}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+              <label htmlFor="source-url">Original source URL (optional)</label>
+              <input
+                id="source-url"
+                name="source-url"
+                type="url"
+                maxLength={2000}
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+                placeholder="https://…"
+              />
+              <fieldset>
+                <legend>Affected companies</legend>
+                {companies.map((company) => (
+                  <label key={company.symbol} className="feed-company">
+                    <input
+                      type="checkbox"
+                      checked={affected.includes(company.symbol)}
+                      onChange={(e) =>
+                        setAffected(
+                          e.target.checked
+                            ? [...affected, company.symbol]
+                            : affected.filter((s) => s !== company.symbol),
+                        )
+                      }
+                    />{" "}
+                    {company.symbol}
+                  </label>
+                ))}
+              </fieldset>
               <label htmlFor="event-text">Event text</label>
               <textarea
                 id="event-text"
@@ -75,8 +141,11 @@ export function ShockPanel({
                 placeholder="Paste the event you want to test…"
               />
               <p className="small">
-                User input cannot assign itself trusted status. It is treated as
-                unverified source material.
+                Paste an exact source passage of at least 30 characters to
+                verify it. In market mode, the server rechecks official feeds
+                and compares the URL, passage and affected companies. A claimed
+                source alone does not establish trust; unsupported text remains
+                at zero weight.
               </p>
             </>
           ) : (
@@ -132,7 +201,13 @@ export function ShockPanel({
               </span>
             </div>
             <p>{result.gate.reasons.join("; ")}</p>
-            <div className="table-scroll">
+            <p>{result.verification}</p>
+            <div
+              className="table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Scenario forecast comparison"
+            >
               <table>
                 <caption>Forecast changes for this isolated scenario</caption>
                 <thead>
@@ -169,6 +244,37 @@ export function ShockPanel({
               <summary>Inspect injected event</summary>
               <blockquote>{result.event.text}</blockquote>
             </details>
+            <h3>Evidence and updated debate</h3>
+            <div className="agent-grid">
+              {result.debate.arguments.map((argument) => (
+                <section key={argument.viewpoint} className="panel">
+                  <h4>{argument.viewpoint}</h4>
+                  <p>
+                    {argument.assessment} ·{" "}
+                    {argument.uncertainty.replaceAll("_", " ")}
+                  </p>
+                  {argument.evidence_ids.map((id) => {
+                    const evidence = result.evidence.find(
+                      (item) => item.id === id,
+                    );
+                    return evidence ? (
+                      <button
+                        key={id}
+                        type="button"
+                        className="citation"
+                        onClick={() => setCard(evidence)}
+                      >
+                        {evidence.quote}
+                      </button>
+                    ) : null;
+                  })}
+                </section>
+              ))}
+            </div>
+            <p className="small">
+              {result.debate.judgment} The shock run uses deterministic
+              evidence-bound viewpoints.
+            </p>
           </section>
         ) : (
           <div className="empty-state">
@@ -185,6 +291,11 @@ export function ShockPanel({
           </div>
         )}
       </div>
+      <EvidenceViewer
+        card={card}
+        documents={result?.documents || []}
+        onClose={() => setCard(null)}
+      />
     </>
   );
 }

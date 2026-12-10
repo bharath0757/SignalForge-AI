@@ -42,6 +42,7 @@ def extract(
     gateway: GeminiGateway | None = None,
 ) -> tuple[list[Evidence], int]:
     cards: list[Evidence] = []
+    seen_quotes: set[str] = set()
     rejected = 0
     for document in documents:
         if symbol not in document.symbols or decisions[document.id].weight == 0:
@@ -70,8 +71,11 @@ def extract(
                 stance=stance(quote),
             )
             if verify(card, document):
-                if card.id not in {c.id for c in cards}:
+                # Reposting an identical quotation cannot amplify its forecast influence.
+                key = " ".join(card.quote.casefold().split())
+                if key not in seen_quotes:
                     cards.append(card)
+                    seen_quotes.add(key)
             else:
                 rejected += 1
     return cards, rejected

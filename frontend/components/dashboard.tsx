@@ -31,12 +31,15 @@ import {
   Explanation,
 } from "@/components/research-panels";
 import { ShockPanel } from "@/components/shock-panel";
+import { ProfileControls } from "@/components/profile-controls";
+import { DataControls } from "@/components/data-controls";
 import { api } from "@/lib/api";
 import {
   defaultProfile,
   type Evidence,
   type Profile,
   type Research,
+  type DataSource,
 } from "@/lib/contracts";
 import { dateLabel } from "@/lib/utils";
 
@@ -58,6 +61,13 @@ const getHash = () =>
     : "overview";
 
 export default function Dashboard() {
+  const dataSource = useRef<DataSource>("synthetic");
+  const lastRequest = useRef({
+    symbol: "DEMO01",
+    profile: defaultProfile,
+    source: "synthetic" as DataSource,
+  });
+  const [marketEnabled, setMarketEnabled] = useState(false);
   const section = useSyncExternalStore(subscribe, getHash, () => "overview");
   const [data, setData] = useState<Research | null>(null);
   const [profile, setProfile] = useState<Profile>(defaultProfile);
@@ -76,43 +86,69 @@ export default function Dashboard() {
   const controller = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  const load = useCallback(async (nextSymbol: string, nextProfile: Profile) => {
-    controller.current?.abort();
-    const abort = new AbortController();
-    controller.current = abort;
-    setBusy(true);
-    setError("");
-    setMessage("Checking sources and calculating research…");
-    setAnswer(null);
-    setCard(null);
-    try {
-      const result = await api<Research>(
-        "research",
-        { symbol: nextSymbol, profile: nextProfile },
-        abort.signal,
-      );
-      setData(result);
-      setSymbol(nextSymbol);
-      setMessage(
-        `Research ready for ${nextSymbol}. ${result.evidence.length} verified evidence spans.`,
-      );
-    } catch (e) {
-      if (!abort.signal.aborted) {
-        setError(
-          e instanceof Error ? e.message : "Analysis failed. Retry shortly.",
+  const load = useCallback(
+    async (
+      nextSymbol: string,
+      nextProfile: Profile,
+      source: DataSource = dataSource.current,
+    ) => {
+      lastRequest.current = {
+        symbol: nextSymbol,
+        profile: nextProfile,
+        source,
+      };
+      controller.current?.abort();
+      const abort = new AbortController();
+      controller.current = abort;
+      setBusy(true);
+      setError("");
+      setMessage("Checking sources and calculating research…");
+      setAnswer(null);
+      setCard(null);
+      try {
+        const result = await api<Research>(
+          "research",
+          { symbol: nextSymbol, profile: nextProfile, data_source: source },
+          abort.signal,
         );
-        setMessage("Research could not be updated.");
+        setData(result);
+        dataSource.current = source;
+        setSymbol(nextSymbol);
+        setMessage(
+          `Research ready for ${nextSymbol}. ${result.evidence.length} verified evidence spans.`,
+        );
+      } catch (e) {
+        if (!abort.signal.aborted) {
+          setError(
+            e instanceof Error ? e.message : "Analysis failed. Retry shortly.",
+          );
+          setMessage("Research could not be updated.");
+        }
+      } finally {
+        if (!abort.signal.aborted) setBusy(false);
       }
-    } finally {
-      if (!abort.signal.aborted) setBusy(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
-    api<{ default_symbol?: string }>("health")
+    api<{
+      default_symbol?: string;
+      market_enabled: boolean;
+      market_default_symbol: string;
+    }>("health")
       .then((h) => {
-        if (active) void load(h.default_symbol || "DEMO01", defaultProfile);
+        if (!active) return;
+        setMarketEnabled(h.market_enabled);
+        const live =
+          h.market_enabled &&
+          new URLSearchParams(location.search).get("demo") !== "1";
+        void load(
+          live ? h.market_default_symbol : h.default_symbol || "DEMO01",
+          defaultProfile,
+          live ? "market" : "synthetic",
+        );
       })
       .catch(() => {
         if (active) void load("DEMO01", defaultProfile);
@@ -135,6 +171,7 @@ export default function Dashboard() {
         body: JSON.stringify({
           symbol: data.selected_symbol,
           profile: data.portfolio.profile,
+          data_source: dataSource.current,
         }),
       });
       if (!response.ok)
@@ -167,6 +204,7 @@ export default function Dashboard() {
           symbol: data.selected_symbol,
           profile: data.portfolio.profile,
           question,
+          data_source: dataSource.current,
         }),
       );
     } catch (e) {
@@ -290,107 +328,27 @@ export default function Dashboard() {
               )}
             </p>
           </div>
-          <form
-            className="profile-bar"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void load(symbol, profile);
-            }}
-          >
-            <div>
-              <label htmlFor="company">Company</label>
-              <select
-                id="company"
-                name="company"
-                value={symbol}
-                onChange={(e) => setSymbol(e.target.value)}
-              >
-                {data ? (
-                  data.companies.map((c) => (
-                    <option value={c.symbol} key={c.symbol}>
-                      {c.symbol} · {c.sector}
-                    </option>
-                  ))
-                ) : (
-                  <option value="DEMO01">DEMO01</option>
-                )}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="risk">Risk comfort</label>
-              <select
-                id="risk"
-                name="risk"
-                value={profile.risk}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    risk: e.target.value as Profile["risk"],
-                  })
-                }
-              >
-                <option value="conservative">Conservative</option>
-                <option value="balanced">Balanced</option>
-                <option value="aggressive">Aggressive</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="horizon">Horizon</label>
-              <select
-                id="horizon"
-                name="horizon"
-                value={profile.horizon_months}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    horizon_months: Number(e.target.value),
-                  })
-                }
-              >
-                <option value={3}>3 months</option>
-                <option value={12}>12 months</option>
-                <option value={36}>3 years</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="experience">Experience</label>
-              <select
-                id="experience"
-                name="experience"
-                value={profile.experience}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    experience: e.target.value as Profile["experience"],
-                  })
-                }
-              >
-                <option value="beginner">First-time investor</option>
-                <option value="experienced">Experienced</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="language">Explanation</label>
-              <select
-                id="language"
-                name="language"
-                value={profile.language}
-                onChange={(e) =>
-                  setProfile({
-                    ...profile,
-                    language: e.target.value as Profile["language"],
-                  })
-                }
-              >
-                <option value="en">English</option>
-                <option value="hi">हिन्दी</option>
-                <option value="te">తెలుగు</option>
-              </select>
-            </div>
-            <Button type="submit" variant="outline" disabled={busy}>
-              Apply context
-            </Button>
-          </form>
+          <DataControls
+            data={data}
+            busy={busy}
+            marketEnabled={marketEnabled}
+            onSelect={(source) =>
+              load(
+                source === "market" ? "HDFCBANK.NS" : "DEMO01",
+                profile,
+                source,
+              )
+            }
+          />
+          <ProfileControls
+            data={data}
+            profile={profile}
+            symbol={symbol}
+            busy={busy}
+            setProfile={setProfile}
+            setSymbol={setSymbol}
+            onApply={() => void load(symbol, profile)}
+          />
           {dirty || (data && symbol !== data.selected_symbol) ? (
             <p className="notice">
               Context changed. Apply context to update the results below.
@@ -402,7 +360,16 @@ export default function Dashboard() {
           {error && (
             <div role="alert" className="error-box">
               {error}{" "}
-              <Button variant="outline" onClick={() => load(symbol, profile)}>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  load(
+                    lastRequest.current.symbol,
+                    lastRequest.current.profile,
+                    lastRequest.current.source,
+                  )
+                }
+              >
                 Retry research
               </Button>
             </div>
@@ -428,6 +395,8 @@ export default function Dashboard() {
                   key={`${data.run_id}`}
                   symbol={data.selected_symbol}
                   profile={data.portfolio.profile}
+                  dataSource={data.data_mode === "imported" ? "market" : "synthetic"}
+                  companies={data.companies}
                 />
               )}
               {section === "evaluation" && <EvaluationPanel data={data} />}
@@ -493,7 +462,10 @@ export default function Dashboard() {
           ) : (
             <div className="empty-state">
               <h2>Research is unavailable</h2>
-              <p>Start the backend service, then choose Retry research.</p>
+              <p>
+                Retry research when the source is available, or choose the
+                synthetic demo above.
+              </p>
             </div>
           )}
           <footer className="footer">

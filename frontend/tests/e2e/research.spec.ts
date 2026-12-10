@@ -5,7 +5,7 @@ test("research, citations, context, shocks, exports and accessibility", async ({
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/?demo=1");
   await expect(page.getByRole("status")).toContainText("Research ready", {
     timeout: 45000,
   });
@@ -107,7 +107,7 @@ test("backend failure is actionable", async ({ page }) => {
       }),
     }),
   );
-  await page.goto("/");
+  await page.goto("/?demo=1");
   await expect(page.locator(".error-box[role=alert]")).toContainText(
     "Start the backend and retry",
   );

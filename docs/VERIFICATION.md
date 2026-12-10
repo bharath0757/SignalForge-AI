@@ -1,5 +1,31 @@
 # Actual verification results
 
+## Handbook alignment revision — 10 December 2026
+
+| Check | Observed result |
+|---|---|
+| Backend regression tests | **75 passed** |
+| Combined statement/branch coverage | **97.01%**; 1,004 statements and 268 branches; 95% gate retained |
+| Python lint, formatting and types | Ruff passed; mypy passed across 20 application files |
+| Static security | Bandit passed with no findings |
+| Locked dependency audits | pip-audit runtime requirements and npm audit: no known vulnerabilities reported |
+| Frontend unit tests | **11 passed** |
+| Frontend checks | ESLint, TypeScript and Next.js production build passed |
+| Isolated browser suite | **5 passed**, headless Edge, 24.1 seconds, local production build |
+| Automated accessibility | No axe violations in tested desktop/mobile overview and judge-event result; scrollable shock comparison given keyboard focus after a detected failure |
+| Real prices | Yahoo import returned ten NSE companies, Nifty 50, 495 aligned daily observations, latest date 10 December 2026 |
+| Real source content | Yahoo RSS returned 16 news items; corrected RBI adapter returned nine policy documents |
+| NSE source | Empty relevant results / ReadTimeout observed; live filing extraction not established. Fixed-host PDF parser and rejection cases pass local tests |
+| Gemini | Not configured in checked Vercel Production project; owner explicitly chose deterministic debate for this release |
+
+New acceptance tests cover fixed-destination PDF parsing, malformed/oversized content, initial-loss drawdown and exposure scaling, snapshot TTL/failure cooldown, independent source outages, forged judge attribution, duplicate quote non-amplification, RBI local timestamps, isolated verified fresh policy shocks, and explicit market failure without synthetic substitution. The browser suite adds failed-market retry persistence and arbitrary fake/poisoned judge input. Mobile screenshot inspection at 375px showed readable controls and no page-level overflow; native dialog Escape/focus restoration is exercised by the suite.
+
+The first live Yahoo request exposed a SQLite provider-cache conflict. Sequential retrieval and worker-local temporary caches corrected it; the real import then succeeded. RBI's timezone-less dates were previously discarded; known-source IST handling now admits them without substituting retrieval time. Restricted Windows browser startup and loopback connectivity required narrowly approved local execution; no security setting was disabled. A broad alert locator matched the framework announcer and was narrowed to the application's alert. A coverage run during a source edit was discarded; the final unchanged-code run above passed the original gate.
+
+The current source and tests are locally verified. Deployment verification and the final Git audit are recorded below after release; no unobserved result is claimed.
+
+## Previous release — 9 December 2026
+
 Local checks on **9 December 2026**. These are measured engineering results, not an evaluator score or a claim of financial performance.
 
 | Check | Actual result |
@@ -10,10 +36,11 @@ Local checks on **9 December 2026**. These are measured engineering results, not
 | Python typing | mypy passed across 15 application source files |
 | Python static security | Bandit application scan passed with no findings |
 | Python dependency audit | pip-audit of locked runtime dependencies: no known vulnerabilities reported |
-| Frontend unit tests | **10 passed** in Vitest, including malformed/opaque/cross-origin rejection and valid same-host forwarding |
+| Frontend unit tests | **11 passed** in Vitest, including malformed/opaque/cross-origin rejection and service-binding URL normalization |
 | Frontend types / lint | TypeScript and ESLint passed |
 | Production build | Next.js 16.5.1 build passed |
 | Browser end-to-end | **3 passed** in isolated headless Microsoft Edge on Windows |
+| Public Vercel deployment | **3 browser tests passed** against https://signalforge-ai-pink.vercel.app on 9 December 2026; HTTPS health returns 200, offline/synthetic, no Gemini key configured; error/fatal runtime-log scan found no entries |
 | Automated accessibility | axe WCAG A/AA scans: no violations in tested desktop and 375px mobile overview views |
 | Frontend dependency audit | npm audit: no known vulnerabilities reported |
 | Docker Compose configuration | `docker compose config --quiet` passed |
@@ -50,7 +77,7 @@ These are demonstrations on seeded fabricated data. They do not establish real-w
 
 - **Gemini:** no API key was configured; the user explicitly chose offline-first testing. No live inference, account quota, billing or model-availability check was run.
 - **Market sources:** live provider requests and redistribution permissions were not verified. Adapter success/failure behavior is tested through local transports and fixtures.
-- **Deployment:** no public Render/Vercel service was created. Configuration is not a verified deployment. Hosting account/project, permitted data scope and costs need selection before release.
+- **Deployment:** the Vercel synthetic demo is verified over HTTPS, including citations, context changes, exports, all three shocks, error handling and desktop/mobile axe checks. No Render service was created. Persistent storage, live data and production-scale load remain outside this verification.
 - **Containers:** Docker CLI is installed, but Docker Desktop's Linux engine is not running. Image build and container runtime smoke tests remain unverified; Compose syntax was checked.
 - **Accessibility:** axe and keyboard/screenshot checks do not replace a complete assistive-technology audit. No native-speaker review or installed-voice pronunciation testing was performed.
 - **Tool warnings:** Starlette's test client reports an httpx deprecation warning. Tests pass; this is recorded rather than suppressed. The installed ESLint 9 line reports an upstream support warning; the selected Next.js-compatible configuration passes lint and the dependency audit reports no vulnerabilities.

@@ -23,3 +23,5 @@ npm run test:e2e
 ```
 
 Windows may use the installed Edge browser: `$env:PLAYWRIGHT_CHANNEL='msedge'` before running the tests. This creates an isolated automation profile and does not reuse a signed-in browser.
+
+The 10 December revision adds an accessible judge-event form with named controls, a fieldset of affected companies, status/error feedback and a keyboard-focusable scenario comparison region. `tests/e2e/live-data.spec.ts` scans the resulting arbitrary fake/poisoned event flow with axe; the detected scroll-region keyboard defect was fixed without suppressing the rule.

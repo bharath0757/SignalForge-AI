@@ -8,6 +8,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from app.models import Company, Evidence, Price
+from app.result_types import EvaluationRecord, ForecastResult, ProbabilityEstimate
 
 HORIZON = 20
 
@@ -32,7 +33,7 @@ def feature_matrix(company: Company, benchmark: list[Price]) -> np.ndarray:
 
 def probability_at(
     company: Company, benchmark: list[Price], cutoff: int, features: np.ndarray | None = None
-) -> dict[str, Any]:
+) -> ProbabilityEstimate:
     """At time t, only labels ending on/before t are eligible; calibration is separately purged."""
     if cutoff < 140:
         return {
@@ -84,33 +85,38 @@ def probability_at(
     }
 
 
-def forecast(company: Company, benchmark: list[Price], cards: list[Evidence]) -> dict[str, Any]:
+def forecast(company: Company, benchmark: list[Price], cards: list[Evidence]) -> ForecastResult:
     matrix = feature_matrix(company, benchmark)
     result = probability_at(company, benchmark, len(company.prices) - 1, matrix)
     signed = sum(
         1 if c.stance == "positive" else -1 if c.stance == "negative" else 0 for c in cards
     )
     nudge = float(np.clip(signed * 0.005, -0.02, 0.02)) if result["training_samples"] else 0.0
-    result.update(
-        {
-            "symbol": company.symbol,
-            "quant_probability": result["probability"],
-            "evidence_nudge": nudge,
-            "probability": round(float(np.clip(result["probability"] + nudge, 0.35, 0.65)), 6),
-            "horizon_sessions": HORIZON,
-            "target": "Outperform benchmark over the next 20 trading sessions",
-            "features": dict(
-                zip(
-                    ["momentum_20", "volatility_20", "relative_momentum_20", "volume_ratio"],
-                    matrix[-1].tolist(),
-                    strict=True,
-                )
-            ),
-            "uncertainty": "Unvalidated on future live outcomes; probability is a model estimate, not a guarantee.",
-            "evidence_count": len(cards),
-        }
-    )
-    return result
+    probability = round(float(np.clip(result["probability"] + nudge, 0.35, 0.65)), 6)
+    return {
+        **result,
+        "symbol": company.symbol,
+        "quant_probability": result["probability"],
+        "evidence_nudge": nudge,
+        "probability": probability,
+        "direction": "outperform"
+        if probability > 0.5
+        else "underperform"
+        if probability < 0.5
+        else "uncertain",
+        "evidence_ids": [card.id for card in cards],
+        "horizon_sessions": HORIZON,
+        "target": "Outperform benchmark over the next 20 trading sessions",
+        "features": dict(
+            zip(
+                ["momentum_20", "volatility_20", "relative_momentum_20", "volume_ratio"],
+                matrix[-1].tolist(),
+                strict=True,
+            )
+        ),
+        "uncertainty": "Unvalidated on future live outcomes; probability is a model estimate, not a guarantee.",
+        "evidence_count": len(cards),
+    }
 
 
 def brier(probabilities: list[float], outcomes: list[int]) -> float:
@@ -125,7 +131,7 @@ def brier(probabilities: list[float], outcomes: list[int]) -> float:
 
 def evaluate(company: Company, benchmark: list[Price]) -> dict[str, Any]:
     matrix = feature_matrix(company, benchmark)
-    records = []
+    records: list[EvaluationRecord] = []
     for cutoff in range(180, len(company.prices) - HORIZON, HORIZON):
         estimate = probability_at(company, benchmark, cutoff, matrix)
         outcome = int(

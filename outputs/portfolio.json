@@ -55,18 +55,19 @@
   ],
   "cash": 0.77188194,
   "sector_weights": {
+    "Energy": 0.12799991331219618,
+    "Banking": 0.0,
     "Automobile": 0.036118149179701665,
     "Consumer": 0.06399999847765962,
-    "Technology": 0.0,
-    "Energy": 0.12799991331219618,
-    "Banking": 0.0
+    "Technology": 0.0
   },
   "constraints": {
     "position_cap": 0.064,
     "sector_cap": 0.2,
     "minimum_cash": 0.44999999999999996,
     "annual_volatility_cap": 0.1,
-    "market_stress_loss_cap": 0.08
+    "market_stress_loss_cap": 0.08,
+    "historical_drawdown_cap": 0.08
   },
   "constraints_passed": true,
   "annual_volatility": 0.03257190544988188,
@@ -76,6 +77,14 @@
     "horizon_months": 12,
     "experience": "beginner",
     "language": "en"
+  },
+  "drawdown": {
+    "max_drawdown": 0.019078984303633972,
+    "limit": 0.08,
+    "passed": true,
+    "exposure_scale": 1.0,
+    "observations": 359,
+    "method": "Historical daily-rebalanced exposure including initial equity; future losses can exceed this limit."
   },
   "stress_tests": [
     {

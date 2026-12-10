@@ -14,7 +14,11 @@ import { dateLabel, number, percent } from "@/lib/utils";
 const PriceChart = dynamic(() => import("./price-chart"), {
   ssr: false,
   loading: () => (
-    <div className="chart skeleton" role="progressbar" aria-label="Loading chart" />
+    <div
+      className="chart skeleton"
+      role="progressbar"
+      aria-label="Loading chart"
+    />
   ),
 });
 
@@ -40,6 +44,10 @@ export function Overview({
           <span>Benchmark outperformance</span>
           <strong>{percent(selected.probability)}</strong>
           <small>Next 20 trading sessions · model estimate</small>
+          <small>
+            Direction: {selected.direction}. Conditional on the observations
+            shown below.
+          </small>
         </div>
         <div>
           <span>Verified evidence</span>
@@ -429,6 +437,16 @@ export function PortfolioPanel({ data }: { data: Research }) {
         </section>
         <section className="panel">
           <h2>Your simulation constraints</h2>
+          <p>
+            Historical drawdown:{" "}
+            <strong>{percent(p.drawdown.max_drawdown)}</strong> against a{" "}
+            {percent(p.drawdown.limit)} limit across {p.drawdown.observations}{" "}
+            sessions.
+          </p>
+          <p className="small">
+            {p.drawdown.method} Exposure retained:{" "}
+            {percent(p.drawdown.exposure_scale)}.
+          </p>
           <dl className="facts">
             {Object.entries(p.constraints).map(([key, value]) => (
               <div key={key}>

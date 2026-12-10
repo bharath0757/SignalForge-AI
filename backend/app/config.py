@@ -10,6 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     signalforge_mode: Literal["offline", "live"] = "offline"
+    signalforge_market_enabled: bool = False
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_max_calls: int = Field(default=8, ge=0, le=12)

@@ -37,3 +37,9 @@ npm audit --audit-level=high
 ```
 
 The repository audit scans every reachable historical blob for a small set of high-confidence key/private-key patterns without printing matches. It is not a comprehensive secret-detection guarantee. Dependency audits are time-specific and require network access.
+
+## Market and judge-input boundaries
+
+External market retrieval is an explicit server opt-in, separate from AI inference. Fixed HTTPS adapters have response limits and timeouts. Official NSE attachments are limited to allowlisted hosts, corporate PDF paths, 2 MB and eight pages; redirects, credentials, nonstandard ports and arbitrary judge URLs are rejected. Compressed PDF processing is not a hardened isolation boundary; untrusted public PDF uploads are not supported.
+
+Judge-supplied source URLs do not grant authority or trigger arbitrary fetching. Exact source passage, affected symbols and timestamp are checked against independently retrieved content; extra authentication fields are rejected by Pydantic. A matched event still undergoes injection screening. Duplicate quoted passages are deduplicated per company. Missing feeds and failed price refreshes do not become fabricated data. TTL caches, failure cooldowns and API concurrency limits are process-local, not distributed abuse protection.

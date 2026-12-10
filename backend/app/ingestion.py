@@ -2,7 +2,7 @@
 
 import hashlib
 from datetime import UTC, datetime
-from typing import Any
+from typing import Literal
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
@@ -10,17 +10,26 @@ import feedparser
 import httpx
 from bs4 import BeautifulSoup
 from pydantic import HttpUrl
+from pypdf.errors import PdfReadError
 
+from app.filings import filing_passages
 from app.models import Document
 
 # Fixed sources, never taken from user feed text or model output.
-FEEDS = {
+FEEDS: dict[str, tuple[str, str, Literal["policy", "filing", "news"]]] = {
     "rbi": ("https://www.rbi.org.in/pressreleases_rss.xml", "Reserve Bank of India", "policy"),
-    "nse": ("https://www.nseindia.com/api/corporate-announcements?index=equities", "NSE", "filing"),
+    "nse": ("https://www.nseindia.in/api/corporate-announcements?index=equities", "NSE", "filing"),
+    "news": (
+        "https://feeds.finance.yahoo.com/rss/2.0/headline?s=HDFCBANK.NS,ICICIBANK.NS,TCS.NS,INFY.NS,RELIANCE.NS,ONGC.NS,MARUTI.NS,ITC.NS,HINDUNILVR.NS&region=IN&lang=en-IN",
+        "Yahoo Finance news feed",
+        "news",
+    ),
 }
 
 
-def fetch_source(source: str, symbols: list[str], client: Any = None) -> list[Document]:
+def fetch_source(
+    source: str, symbols: list[str], client: httpx.Client | None = None
+) -> list[Document]:
     """Retrieve a bounded RSS/JSON source; a source outage is explicit, not fabricated."""
     if source not in FEEDS:
         raise ValueError("Unknown source")
@@ -37,7 +46,7 @@ def fetch_source(source: str, symbols: list[str], client: Any = None) -> list[Do
                 body.extend(chunk)
                 if len(body) > 1_000_000:
                     raise ValueError("Source response too large")
-    documents = []
+    documents: list[Document] = []
     if source == "nse":
         import json
 
@@ -60,13 +69,22 @@ def fetch_source(source: str, symbols: list[str], client: Any = None) -> list[Do
             except ValueError:
                 # Retrieval time is never substituted for the actual publication time.
                 continue
-            # Announcement metadata, not the filing body; never claim full-document analysis.
+            attachment = str(row.get("attchmntFile", ""))
+            document_url = url
+            if attachment and len(documents) < 3:
+                try:
+                    with httpx.Client(timeout=6, follow_redirects=False) as pdf_client:
+                        text = filing_passages(attachment, pdf_client)
+                    document_url = attachment
+                except (httpx.HTTPError, ValueError, OSError, PdfReadError):
+                    # Metadata remains useful, but is never presented as the filing body.
+                    pass
             documents.append(
                 Document(
                     id="nse-" + hashlib.sha256(str(row).encode()).hexdigest()[:20],
-                    title=text[:240],
+                    title=str(row.get("desc", "Announcement"))[:240],
                     text=text,
-                    url=HttpUrl(url),
+                    url=HttpUrl(document_url),
                     publisher=publisher,
                     published_at=published,
                     symbols=[symbol],
@@ -76,32 +94,47 @@ def fetch_source(source: str, symbols: list[str], client: Any = None) -> list[Do
             )
     else:
         parsed = feedparser.parse(bytes(body))
-        if parsed.bozo and not parsed.entries:
+        if not parsed.version or (parsed.bozo and not parsed.entries):
             raise ValueError("Source feed is malformed")
         for entry in parsed.entries[:30]:
             link = entry.get("link", "")
-            if urlparse(link).hostname not in {"www.rbi.org.in", "rbi.org.in"}:
+            if source == "rbi" and urlparse(link).hostname not in {"www.rbi.org.in", "rbi.org.in"}:
+                continue
+            if urlparse(link).scheme != "https":
                 continue
             stamp = entry.get("published_parsed")
-            if stamp is None:
+            if stamp is not None:
+                published = datetime(
+                    stamp[0], stamp[1], stamp[2], stamp[3], stamp[4], stamp[5], tzinfo=UTC
+                )
+            elif source == "rbi":
+                # RBI also publishes timezone-less local dates, which feedparser
+                # deliberately does not guess. Interpret only this known source as IST.
+                try:
+                    published = datetime.strptime(
+                        str(entry.get("published", "")), "%a, %d %b %Y %H:%M:%S"
+                    ).replace(tzinfo=ZoneInfo("Asia/Kolkata"))
+                except ValueError:
+                    continue
+            else:
                 continue
             text = BeautifulSoup(entry.get("summary", ""), "html.parser").get_text(" ", strip=True)[
                 :12000
             ]
+            if source == "news":
+                text = (entry.get("title", "") + ". " + text).strip()
             if text:
                 documents.append(
                     Document(
-                        id="rbi-" + hashlib.sha256(link.encode()).hexdigest()[:20],
+                        id=source + "-" + hashlib.sha256(link.encode()).hexdigest()[:20],
                         title=entry.get("title", "Policy update")[:240],
                         text=text,
                         url=HttpUrl(link),
                         publisher=publisher,
-                        published_at=datetime(
-                            stamp[0], stamp[1], stamp[2], stamp[3], stamp[4], stamp[5], tzinfo=UTC
-                        ),
+                        published_at=published,
                         symbols=symbols,
-                        kind="policy",
-                        authenticated_origin=True,
+                        kind=kind,
+                        authenticated_origin=source == "rbi",
                     )
                 )
     return documents

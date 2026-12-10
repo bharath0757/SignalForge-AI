@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from app.config import Settings
+from app.market_snapshot import MarketSnapshots, MarketUnavailable
 from app.models import QuestionRequest, ResearchRequest, ShockRequest
 from app.service import ResearchService
 
@@ -26,6 +27,22 @@ def create_app(settings: Settings | None = None, service: ResearchService | None
     holder: dict[str, ResearchService] = {}
     slots = threading.BoundedSemaphore(2)
     arrivals: dict[str, deque[float]] = defaultdict(deque)
+    snapshots = MarketSnapshots()
+    market_lock = threading.Lock()
+    market_engine: ResearchService | None = None
+
+    def engine_for(request: ResearchRequest) -> ResearchService:
+        nonlocal market_engine
+        if request.data_source == "synthetic":
+            return holder["service"]
+        if not config.signalforge_market_enabled:
+            raise HTTPException(503, "Market retrieval is not enabled by this server's operator.")
+        data, sources = snapshots.get()
+        with market_lock:
+            if market_engine is None or market_engine.data is not data:
+                market_engine = ResearchService(config, data, holder["service"].store)
+                market_engine.source_status = sources
+            return market_engine
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -102,10 +119,12 @@ def create_app(settings: Settings | None = None, service: ResearchService | None
         if not slots.acquire(blocking=False):
             raise HTTPException(429, "Two analyses are already running; retry shortly")
         try:
-            engine = holder["service"]
+            engine = engine_for(request)
             if operation == "shock" and isinstance(request, ShockRequest):
                 return engine.shock(request)
             return engine.research(request)
+        except MarketUnavailable as exc:
+            raise HTTPException(503, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         finally:
@@ -120,6 +139,8 @@ def create_app(settings: Settings | None = None, service: ResearchService | None
             "live_ai_configured": bool(config.gemini_api_key.get_secret_value()),
             "data_mode": holder["service"].data.mode,
             "default_symbol": holder["service"].data.companies[0].symbol,
+            "market_enabled": config.signalforge_market_enabled,
+            "market_default_symbol": "HDFCBANK.NS",
         }
 
     @app.post("/api/research")

@@ -1,6 +1,6 @@
 # Evaluation traceability
 
-The user supplied six repository evaluation areas. Their exact scoring weights and High/Medium/Low mapping were not provided. The technical weights below are reported by the finalized shared conversation, not independently re-verified against the uploaded handbook PDFs.
+The user supplied six repository evaluation areas. Their exact scoring weights and High/Medium/Low mapping were not provided. The technical weights below have been checked against page 4 of the supplied handbook.
 
 | Repository criterion | Observable evidence |
 |---|---|
@@ -11,29 +11,27 @@ The user supplied six repository evaluation areas. Their exact scoring weights a
 | Testing | Offline unit/integration/adversarial/failure tests, no-future-leakage regression, constraint tests, Playwright workflow, axe scans, reproducible generated outputs |
 | Accessibility | Semantic controls, keyboard focus/dialog, status/error regions, chart tables, reduced motion, mobile layout and multilingual explanation text |
 
-Technical judging emphasis from the conversation: forecast/reasoning 20%, citation accuracy 20%, manipulation resistance 20%, risk management 15%, explainability/UX 15%, engineering/cost 10%. Manipulation resistance was described as the tie-breaker. No score is inferred from local checks.
+Technical judging emphasis from handbook page 4: forecast/reasoning 20%, citation accuracy 20%, manipulation resistance 20%, risk management 15%, explainability/UX 15%, engineering/cost 10%. Manipulation resistance is the tie-breaker. No score is inferred from local checks.
 
-## Final focused review
+## Alignment and maintainability revision — 10 December 2026
 
-The 9 December 2026 final pass checked module boundaries, request validation, bounded resource use, regression coverage, existing keyboard/axe checks and alignment with the research workflow. It corrected malformed-origin handling and expired rate-limit retention, with behavioral regression tests. No new runtime dependency was added.
+The supplied handbook was read in full; [HANDBOOK_ALIGNMENT.md](HANDBOOK_ALIGNMENT.md) maps its exact eight capabilities, judge-input requirement and weights to code, acceptance evidence and honest gaps. This revision adds on-demand market snapshots, bounded official PDF extraction, real RBI timestamp support, a verifiable judge-feed workflow and a historical drawdown circuit breaker. It separates shock analysis from research orchestration, gives numerical results explicit typed interfaces, and separates profile controls from dashboard request handling.
 
-The six criteria above have implementation and test evidence; they are not certified full marks. The latest local suite passes 55 backend tests (98.64% combined statement/branch coverage) and 10 frontend tests. Coverage measures execution of code, not correctness of financial forecasts or an evaluator's score. See [actual verification](VERIFICATION.md) and the repository's GitHub Actions runs for build/browser results.
-
-Remaining evaluation risks are explicit: live Gemini/data access, deployment, full-text filings/MCP, complete assistive-technology and native-language review, and real-world predictive validation. These gaps prevent an honest claim that every original requirement or a 98% judging target has been achieved.
+The local test and deployment results are recorded in [VERIFICATION.md](VERIFICATION.md). No score is inferred from test coverage. Gemini remains optional and public debate remains deterministic at the owner's request. Real-world predictive validation, comprehensive source coverage and a full assistive-technology audit remain open.
 
 ## Ten-phase implementation record
 
 | Phase | Deliverable | Verification / boundary |
 |---|---|---|
 | 1. Foundation | FastAPI, contracts, settings, Gemini gateway, offline mode, lockfile and CI | Startup/validation/provider mock tests; live key not configured |
-| 2. Market intelligence | Synthetic and permitted Yahoo snapshots, RBI/NSE metadata adapters, provenance, DuckDB | Alignment, cutoff, source failure and storage tests; live access unverified |
+| 2. Market intelligence | Synthetic and permitted Yahoo snapshots, RBI/news text and NSE metadata/PDF adapters, provenance, DuckDB | Alignment, cutoff, source failure and storage tests; live-source results in VERIFICATION.md |
 | 3. Manipulation firewall | Instruction screening, hidden Unicode, duplicate bursts, source admission | Adversarial fixtures; no claim of universal injection detection |
 | 4. Citation intelligence | Exact quotes, IDs, offsets, URLs, BM25 retrieval | Forged quotations and unsupported IDs rejected |
 | 5. Multi-agent desk | Bull, Bear, Skeptic, Judge; same Gemini provider; deterministic fallback | Distinct views, structured output, invalid response tests |
 | 6. Forecasting | Regularized model, purged calibration, uncertainty, Brier/reliability, ledger | Future mutation regression and walk-forward output |
-| 7. Portfolio | Context constraints, covariance, CVXPY, stresses, turnover-cost backtest | All profiles, no edge, solver failures, allocation invariants |
+| 7. Portfolio | Context constraints, covariance, CVXPY, measured historical drawdown, stresses, turnover-cost backtest | All profiles, no edge, solver failures, allocation invariants |
 | 8. Market Shock | Isolated rate hike/fraud/poisoned/custom event flow | API and browser evidence; zero influence from rejected fixtures |
 | 9. UI/UX | Six connected views, citation dialog, exports, questions, explanations/audio | Build, type/lint/unit/browser/axe and screenshot checks |
-| 10. Audit and delivery | README, architecture, security, accessibility, deployment configuration, reproducible outputs | Actual results in VERIFICATION.md; external deployment and live checks explicitly pending |
+| 10. Audit and delivery | README, architecture, security, accessibility, Vercel deployment, reproducible outputs | Public synthetic HTTPS workflow passed all three browser tests; live-provider checks remain pending |
 
-The finalized plan's external completion gate requires a verified deployment. Deployment configuration alone does not satisfy that gate. There are no fabricated completion percentages or claims that all original ambitions are fully implemented; scope gaps are listed in the README.
+The synthetic app is deployed and browser-verified on Vercel. This does not establish live-data or model performance. There are no fabricated completion percentages or claims that all original ambitions are fully implemented; scope gaps are listed in the README.

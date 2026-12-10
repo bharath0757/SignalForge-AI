@@ -7,6 +7,7 @@ import numpy as np
 from app.forecast import probability_at
 from app.models import Dataset, Profile
 from app.portfolio import allocate
+from app.result_types import ForecastInput
 
 
 def backtest(data: Dataset, profile: Profile) -> dict[str, Any]:
@@ -18,7 +19,7 @@ def backtest(data: Dataset, profile: Profile) -> dict[str, Any]:
         companies = [
             c.model_copy(update={"prices": c.prices[: cutoff + 1]}) for c in data.companies
         ]
-        estimates = [
+        estimates: list[ForecastInput] = [
             {
                 "symbol": c.symbol,
                 "probability": probability_at(c, data.benchmark, cutoff)["probability"],

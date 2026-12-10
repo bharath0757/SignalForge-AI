@@ -1,6 +1,8 @@
 """Reproducible synthetic fixtures and explicit, permission-gated market imports."""
 
 import hashlib
+import os
+import tempfile
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -126,9 +128,12 @@ def import_yahoo(*, permitted: bool, period: str = "2y") -> Dataset:
         raise ValueError("Confirm permission to use this data before importing")
     import yfinance as yf
 
+    # Serverless homes may be read-only. Isolate the provider's SQLite cookie/timezone
+    # cache by worker; sequential ticker retrieval avoids first-use cache races.
+    yf.set_tz_cache_location(str(Path(tempfile.gettempdir()) / f"signalforge-yf-{os.getpid()}"))
     symbols = [u[0] for u in UNIVERSE] + ["^NSEI"]
     raw = yf.download(
-        symbols, period=period, auto_adjust=True, progress=False, threads=False, timeout=15
+        symbols, period=period, auto_adjust=True, progress=False, threads=False, timeout=10
     )
     if raw.empty:
         raise ValueError("Provider returned no historical prices")
