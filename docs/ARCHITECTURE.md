@@ -58,3 +58,5 @@ One-process deployment; no trading, distributed queue, distributed cache or tena
 Before allocation is published, `constrain_drawdown` computes equity from daily returns including initial equity, tests maximum peak-to-trough loss, and geometrically reduces exposure until within the profile cap (or all cash). This is an in-sample daily-rebalanced constraint; it cannot bound future losses. It is distinct from the 20-session buy-and-hold backtest’s rebalance-boundary drawdown.
 
 Judge input cannot assert authentication. The URL, exact passage (at least 30 characters), affected symbols and optional timestamp must match a server-retrieved admitted document. The event still passes manipulation screening. Identical quotations are deduplicated per company so replaying an existing passage cannot amplify the evidence nudge.
+
+RBI policy relevance requires either a known issuer name or a broad macro/monetary topic; official provenance alone does not make a bond calendar or cooperative-bank notice evidence about every company. This conservative lexical rule can miss relevant updates and is not semantic financial analysis.

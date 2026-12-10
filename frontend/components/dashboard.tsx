@@ -69,7 +69,9 @@ export default function Dashboard() {
   });
   const [marketEnabled, setMarketEnabled] = useState(false);
   const section = useSyncExternalStore(subscribe, getHash, () => "overview");
-  const [data, setData] = useState<Research | null>(null);
+  const [data, setData] = useState<
+    (Research & { requestSource: DataSource }) | null
+  >(null);
   const [profile, setProfile] = useState<Profile>(defaultProfile);
   const [symbol, setSymbol] = useState("DEMO01");
   const [busy, setBusy] = useState(true);
@@ -111,7 +113,7 @@ export default function Dashboard() {
           { symbol: nextSymbol, profile: nextProfile, data_source: source },
           abort.signal,
         );
-        setData(result);
+        setData({ ...result, requestSource: source });
         dataSource.current = source;
         setSymbol(nextSymbol);
         setMessage(
@@ -271,9 +273,11 @@ export default function Dashboard() {
           </span>
           <span className="badge">
             <span className="status-dot" />
-            {data?.data_mode === "imported"
-              ? "Imported market data"
-              : "Synthetic offline demo"}
+            {!data
+              ? "Research pending"
+              : data.data_mode === "imported"
+                ? "Imported market data"
+                : "Synthetic offline demo"}
           </span>
         </header>
         <main id="main" aria-busy={busy}>
@@ -303,7 +307,10 @@ export default function Dashboard() {
                     ? "Export portfolio"
                     : "Export forecasts"}
               </Button>
-              <Button disabled={busy} onClick={() => load(symbol, profile)}>
+              <Button
+                disabled={busy || !data}
+                onClick={() => load(symbol, profile)}
+              >
                 <RefreshCw size={16} aria-hidden="true" />
                 {busy ? "Analyzing…" : "Run research"}
               </Button>
@@ -312,9 +319,11 @@ export default function Dashboard() {
           <div className="data-notice">
             <ShieldCheck size={18} aria-hidden="true" />
             <p>
-              {data?.data_mode === "imported"
-                ? "Imported provider data. Check source terms and observation dates before use."
-                : "Demonstration data: every company, price and filing is synthetic. These are not real market forecasts."}
+              {!data
+                ? "Waiting for source results. Market data and synthetic examples are labelled separately."
+                : data.data_mode === "imported"
+                  ? "Imported provider data. Check source terms and observation dates before use."
+                  : "Demonstration data: every company, price and filing is synthetic. These are not real market forecasts."}
               {data && (
                 <>
                   {" "}
@@ -395,7 +404,7 @@ export default function Dashboard() {
                   key={`${data.run_id}`}
                   symbol={data.selected_symbol}
                   profile={data.portfolio.profile}
-                  dataSource={data.data_mode === "imported" ? "market" : "synthetic"}
+                  dataSource={data.requestSource}
                   companies={data.companies}
                 />
               )}

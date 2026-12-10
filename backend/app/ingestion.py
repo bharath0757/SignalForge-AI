@@ -1,6 +1,7 @@
 """Bounded source ingestion. No user URL fetching, redirects, script execution or LLM tools."""
 
 import hashlib
+import re
 from datetime import UTC, datetime
 from typing import Literal
 from urllib.parse import urlparse
@@ -13,6 +14,7 @@ from pydantic import HttpUrl
 from pypdf.errors import PdfReadError
 
 from app.filings import filing_passages
+from app.market_data import UNIVERSE
 from app.models import Document
 
 # Fixed sources, never taken from user feed text or model output.
@@ -25,6 +27,26 @@ FEEDS: dict[str, tuple[str, str, Literal["policy", "filing", "news"]]] = {
         "news",
     ),
 }
+
+
+def policy_symbols(title: str, text: str, symbols: list[str]) -> list[str]:
+    """Conservative relevance rules: issuer mentions or broad macro/monetary policy.
+
+    An authentic RBI notice is not automatically evidence about every listed company.
+    This excludes unrelated bond-redemption calendars and cooperative-bank notices.
+    """
+    content = title + " " + text
+    if re.search(
+        r"monetary policy|policy (?:repo )?rates?|repo rate|inflation|cash reserve ratio|liquidity|balance of payments|gross domestic product",
+        content,
+        re.I,
+    ):
+        return symbols
+    return [
+        symbol
+        for symbol, name, _ in UNIVERSE
+        if symbol in symbols and re.search(r"\b" + re.escape(name) + r"\b", content, re.I)
+    ]
 
 
 def fetch_source(
@@ -123,7 +145,12 @@ def fetch_source(
             ]
             if source == "news":
                 text = (entry.get("title", "") + ". " + text).strip()
-            if text:
+            relevant = (
+                policy_symbols(entry.get("title", ""), text, symbols)
+                if source == "rbi"
+                else symbols
+            )
+            if text and relevant:
                 documents.append(
                     Document(
                         id=source + "-" + hashlib.sha256(link.encode()).hexdigest()[:20],
@@ -132,7 +159,7 @@ def fetch_source(
                         url=HttpUrl(link),
                         publisher=publisher,
                         published_at=published,
-                        symbols=symbols,
+                        symbols=relevant,
                         kind=kind,
                         authenticated_origin=source == "rbi",
                     )

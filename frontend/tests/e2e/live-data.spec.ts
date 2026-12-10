@@ -1,6 +1,29 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+test("a file-imported snapshot keeps its original API source during shocks", async ({
+  page,
+}) => {
+  const sources: string[] = [];
+  await page.route("**/api/research", async (route) => {
+    const response = await route.fetch();
+    const result = await response.json();
+    await route.fulfill({ json: { ...result, data_mode: "imported" } });
+  });
+  await page.route("**/api/shock", async (route) => {
+    sources.push(route.request().postDataJSON().data_source);
+    await route.continue();
+  });
+  await page.goto("/?demo=1#shock");
+  await expect(page.getByRole("status")).toContainText("Research ready");
+  await page.getByLabel("Scenario", { exact: true }).selectOption("fake_fraud");
+  await page.getByRole("button", { name: "Run scenario", exact: true }).click();
+  await expect(
+    page.getByText("Zero forecast weight", { exact: false }),
+  ).toBeVisible();
+  expect(sources).toEqual(["synthetic"]);
+});
+
 test("failed market retrieval retries market mode until demo is explicitly selected", async ({
   page,
 }) => {

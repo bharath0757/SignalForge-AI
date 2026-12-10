@@ -10,7 +10,7 @@ from app.config import Settings
 from app.drawdown import constrain_drawdown, maximum_drawdown
 from app.evidence import extract
 from app.filings import filing_passages
-from app.ingestion import fetch_source
+from app.ingestion import fetch_source, policy_symbols
 from app.main import create_app
 from app.market_data import demo_dataset
 from app.market_snapshot import (
@@ -269,3 +269,16 @@ def test_market_api_reports_provider_failure_without_synthetic_success(monkeypat
         assert "data_mode" not in response.json()
         assert client.post("/api/research", json={}).json()["data_mode"] == "synthetic"
     store.close()
+
+
+def test_official_policy_requires_company_or_macro_relevance():
+    symbols = ["HDFCBANK.NS", "TCS.NS"]
+    assert (
+        policy_symbols("Gold bond redemption", "The next redemption date is December 11.", symbols)
+        == []
+    )
+    assert policy_symbols("Rural cooperative banks", "Updated concentration limits.", symbols) == []
+    assert policy_symbols("Policy rate decision", "The repo rate increased.", symbols) == symbols
+    assert policy_symbols("HDFC Bank disclosure", "A company-specific notice.", symbols) == [
+        "HDFCBANK.NS"
+    ]

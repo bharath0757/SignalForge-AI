@@ -4,14 +4,14 @@
 
 | Check | Observed result |
 |---|---|
-| Backend regression tests | **75 passed** |
-| Combined statement/branch coverage | **97.01%**; 1,004 statements and 268 branches; 95% gate retained |
+| Backend regression tests | **76 passed** |
+| Combined statement/branch coverage | **97.04%**; 1,012 statements and 270 branches; 95% gate retained |
 | Python lint, formatting and types | Ruff passed; mypy passed across 20 application files |
 | Static security | Bandit passed with no findings |
 | Locked dependency audits | pip-audit runtime requirements and npm audit: no known vulnerabilities reported |
 | Frontend unit tests | **11 passed** |
 | Frontend checks | ESLint, TypeScript and Next.js production build passed |
-| Isolated browser suite | **5 passed**, headless Edge, 24.1 seconds, local production build |
+| Isolated browser suite | **6 passed**, headless Edge, 7.6 seconds, local production build |
 | Automated accessibility | No axe violations in tested desktop/mobile overview and judge-event result; scrollable shock comparison given keyboard focus after a detected failure |
 | Real prices | Yahoo import returned ten NSE companies, Nifty 50, 495 aligned daily observations, latest date 10 December 2026 |
 | Real source content | Yahoo RSS returned 16 news items; corrected RBI adapter returned nine policy documents |
@@ -22,7 +22,15 @@ New acceptance tests cover fixed-destination PDF parsing, malformed/oversized co
 
 The first live Yahoo request exposed a SQLite provider-cache conflict. Sequential retrieval and worker-local temporary caches corrected it; the real import then succeeded. RBI's timezone-less dates were previously discarded; known-source IST handling now admits them without substituting retrieval time. Restricted Windows browser startup and loopback connectivity required narrowly approved local execution; no security setting was disabled. A broad alert locator matched the framework announcer and was narrowed to the application's alert. A coverage run during a source edit was discarded; the final unchanged-code run above passed the original gate.
 
-The current source and tests are locally verified. Deployment verification and the final Git audit are recorded below after release; no unobserved result is claimed.
+### Hosted checks and final corrections
+
+Commit `1452d7d` deployed successfully to https://signalforge-ai-pink.vercel.app on 10 December 2026. A real market POST returned HTTP 200 in 10.22 seconds, with ten companies, price date 10 December, ten RBI documents, one NSE announcement, 16 news items and a passed historical drawdown check. Public browser inspection confirmed imported data, source counts, 41 exact evidence spans and explicit deterministic debate. The deployment's error/fatal log query returned no records in the checked 15-minute window. Counts describe that snapshot and can change.
+
+Final inspection then tightened policy relevance (issuer mentions or broad macro/monetary topics), removed the premature synthetic label while loading, and preserved the request source for file-imported snapshots. Their regression checks are included in the counts above. API/source availability is not a guarantee of complete filing coverage; an NSE announcement does not establish successful full PDF extraction.
+
+The full GitHub workflow for `1452d7d` passed backend tests/security/audit and frontend build/tests/browser/audit steps, then failed during uv cache cleanup because the background `uv run` server retained a lock. CI now starts the already-installed interpreter directly and stops both test servers on exit. No test or coverage gate was removed.
+
+The repository audit after `1452d7d` measured **1,461,838 bytes** including Git history, one local branch (`main`), and zero high-confidence historical secret-pattern findings. Remote branch inspection also found only `main`. Subsequent small corrections increase this size slightly; the audit remains required.
 
 ## Previous release — 9 December 2026
 
